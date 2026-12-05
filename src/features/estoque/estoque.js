@@ -41,6 +41,9 @@ export function setEstoqueView(mode) {
 }
 
 let stockSearch;
+let filteredStockIds = [];
+window.getFilteredStockIds = () => [...filteredStockIds];
+window.getInventorySearchQuery = () => inventorySearch()?.value() || '';
 function inventorySearch() {
     const input = document.getElementById('search-estoque');
     if (!input) return null;
@@ -309,6 +312,7 @@ export function renderEstoqueTable(searchQuery = inventorySearch()?.value() || '
         return 0;
     });
 
+    filteredStockIds = filteredCars.map(car => String(car.id));
     if (filteredCars.length === 0) {
         listBody.innerHTML = `
             <div class="empty-state-container" style="padding: 40px; text-align: center; width: 100%;">
@@ -677,14 +681,13 @@ export function openCarDetails(id, originTab = null) {
     const cdSellPrice = document.getElementById("cd-sell-price");
     if (cdSellPrice) cdSellPrice.innerText = formatCurrency(car.sellPrice);
     
-    const profit = car.sellPrice - car.buyPrice;
-    const margin = car.sellPrice > 0 ? (profit / car.sellPrice) * 100 : 0;
-    
+    const finance = car.financials;
+    const resultValue = finance?.state === 'realized' ? finance.result : finance?.estimatedResult;
+    const marginValue = finance?.state === 'realized' ? finance.margin : finance?.estimatedMargin;
     const cdEstProfit = document.getElementById("cd-est-profit");
-    if (cdEstProfit) cdEstProfit.innerText = formatCurrency(profit);
-    
+    if (cdEstProfit) cdEstProfit.innerText = resultValue == null ? 'Não calculado' : formatCurrency(resultValue);
     const cdEstMargin = document.getElementById("cd-est-margin");
-    if (cdEstMargin) cdEstMargin.innerText = `${margin.toFixed(1)}%`;
+    if (cdEstMargin) cdEstMargin.innerText = marginValue == null ? '—' : Number(marginValue).toFixed(1) + '%';
 
     // Populate Editable Inline Inputs
     const cdYear = document.getElementById("cd-year");
@@ -897,57 +900,26 @@ export function updateSummaryFields() {
 
 export function calculateDetailsFinancials() {
     if (!currentCdCarId) return;
-    const buyVal = parseCurrencyBR(document.getElementById("cd-buy")?.value || "0");
-    const sellVal = parseCurrencyBR(document.getElementById("cd-sell")?.value || "0");
-
-    const expenses = (state.despesas || []).filter(d => 
-        d.carId !== null && d.carId !== undefined && 
-        (String(d.carId) === String(currentCdCarId) || String(d.car_id) === String(currentCdCarId))
-    );
-    const totalExpenses = expenses.reduce((sum, d) => sum + (Number(d.val) || 0), 0);
-
-    const profit = sellVal - buyVal - totalExpenses;
-    const margin = sellVal > 0 ? (profit / sellVal) * 100 : 0;
-
-    const expensesEl = document.getElementById("cd-fin-expenses");
-    if (expensesEl) expensesEl.innerText = formatCurrency(totalExpenses);
-
-    const profitEl = document.getElementById("cd-profit");
-    if (profitEl) {
-        profitEl.innerText = formatCurrency(profit);
-        profitEl.className = profit >= 0 ? "metric-val green" : "metric-val red";
-    }
-
-    const marginEl = document.getElementById("cd-margin");
-    if (marginEl) marginEl.innerText = `${margin.toFixed(1)}%`;
-
-    // Circular progress
-    const circleBar = document.getElementById("profit-circle-bar");
-    const circlePercentage = document.getElementById("profit-circle-percentage");
-    const visualizerStatus = document.getElementById("profit-visualizer-status");
-
-    if (circlePercentage) circlePercentage.innerText = `${margin.toFixed(0)}%`;
-    
-    if (circleBar) {
-        const clampedMargin = Math.max(0, Math.min(100, margin));
-        const offset = 314 - (314 * clampedMargin / 100);
-        circleBar.style.strokeDashoffset = offset.toString();
-        circleBar.style.stroke = profit >= 0 ? "var(--green-profit)" : "var(--red-alert)";
-    }
-
-    if (visualizerStatus) {
-        if (profit < 0) {
-            visualizerStatus.innerText = "Prejuízo";
-            visualizerStatus.style.color = "var(--red-alert)";
-        } else if (margin < 10) {
-            visualizerStatus.innerText = "Margem Baixa";
-            visualizerStatus.style.color = "var(--yellow-warning)";
-        } else {
-            visualizerStatus.innerText = "Excelente";
-            visualizerStatus.style.color = "var(--green-profit)";
-        }
-    }
-
+    const car = state.estoque.find(c => String(c.id) === String(currentCdCarId));
+    const finance = car?.financials;
+    const realized = finance?.state === 'realized';
+    const buyVal = parseCurrencyBR(document.getElementById('cd-buy')?.value || '0');
+    const sellVal = parseCurrencyBR(document.getElementById('cd-sell')?.value || '0');
+    const pending = finance && ((finance.purchase != null && buyVal !== Number(finance.purchase)) || (finance.advertisedPrice != null && sellVal !== Number(finance.advertisedPrice)));
+    const profit = pending ? null : realized ? finance.result : finance?.estimatedResult;
+    const margin = pending ? null : realized ? finance.margin : finance?.estimatedMargin;
+    const set = (id,text) => { const node = document.getElementById(id); if(node) node.textContent = text; };
+    set('cd-fin-expenses',finance?.expenses == null ? 'Não calculado' : formatCurrency(finance.expenses));
+    set('cd-profit',profit == null ? 'Não calculado' : formatCurrency(profit));
+    set('cd-margin',margin == null ? '—' : Number(margin).toFixed(2) + '%');
+    set('cd-profit-label',realized ? 'Resultado realizado por veículo' : 'Resultado estimado');
+    set('cd-margin-label',realized ? 'Margem realizada' : 'Margem estimada');
+    set('cd-finance-note',pending ? 'Aguardando salvar as alterações para atualizar o cálculo.' : finance?.note || 'Venda menos compra e todas as despesas vinculadas. Valores atualizados na consulta; não incluem despesas gerais da loja.');
+    const profitEl = document.getElementById('cd-profit'); if(profitEl) profitEl.className = profit == null ? 'metric-val' : Number(profit) >= 0 ? 'metric-val green' : 'metric-val red';
+    set('profit-circle-percentage',margin == null ? '—' : Number(margin).toFixed(0) + '%');
+    const bar = document.getElementById('profit-circle-bar');
+    if(bar) { bar.style.strokeDashoffset = String(314 - 314 * Math.max(0,Math.min(100,Number(margin)||0))/100); bar.style.stroke = profit == null ? 'var(--text-muted)' : Number(profit)>=0 ? 'var(--green-profit)' : 'var(--red-alert)'; }
+    set('profit-visualizer-status',pending ? 'Atualizando' : profit == null ? 'Revisar dados' : Number(profit)<0 ? 'Prejuízo' : realized ? 'Realizado' : 'Estimativa');
     // Calc days
     const purchaseDateVal = document.getElementById("cd-purchase-date")?.value;
     const days = calcDaysInStock(purchaseDateVal);
@@ -1353,9 +1325,6 @@ export async function saveCarDetails(options = { silent: true }) {
         const customSellerCnpj = document.getElementById("cd-sell-seller-cnpj-custom")?.value;
         const sellerCnpj = (rawSellerCnpj === 'custom' ? customSellerCnpj : (rawSellerCnpj || "")).trim();
         
-        const despesasCarro = (state.despesas || []).filter(d => String(d.carId) === String(car.id)).reduce((sum, d) => sum + d.val, 0);
-        const saleProfit = sellPrice - (buyPrice || 0) - despesasCarro;
-        const saleMargin = sellPrice > 0 ? (saleProfit / sellPrice) * 100 : 0;
 
         if (sellClient) {
             existingSale.client = sellClient;
@@ -1365,8 +1334,6 @@ export async function saveCarDetails(options = { silent: true }) {
             existingSale.sellerCnpj = sellerCnpj;
             existingSale.seller_cnpj = sellerCnpj;
             existingSale.sellPrice = sellPrice;
-            existingSale.profit = saleProfit;
-            existingSale.margin = saleMargin;
 
             fetch(`/api/crm/vendas/${existingSale.id}`, {
                 method: 'PUT',
@@ -1377,8 +1344,6 @@ export async function saveCarDetails(options = { silent: true }) {
                     sellerCnpj,
                     seller_cnpj: sellerCnpj,
                     sellPrice,
-                    profit: saleProfit,
-                    margin: saleMargin,
                     date: sellDate,
                     type: sellType
                 })
@@ -1386,7 +1351,7 @@ export async function saveCarDetails(options = { silent: true }) {
 
             if (state.isCloudActive && state.supabaseClient && state.sessionUser && state.sessionUser.id !== 'adm-master-session') {
                 try {
-                    const saleUpdateData = { client: sellClient, sell_price: sellPrice, profit: saleProfit, margin: saleMargin, date: sellDate, type: sellType };
+                    const saleUpdateData = { client: sellClient, sell_price: sellPrice, date: sellDate, type: sellType };
                     if (sellDoc) saleUpdateData.client_document = sellDoc;
                     if (sellerCnpj) saleUpdateData.seller_cnpj = sellerCnpj;
                     state.supabaseClient.from('vendas').update(saleUpdateData).eq('id', existingSale.id).then(() => {});
@@ -1403,6 +1368,7 @@ export async function saveCarDetails(options = { silent: true }) {
             const { error } = await state.supabaseClient.from('estoque').update(carData).eq('id', currentCdCarId);
             if (error) throw error;
             setAutoSaveStatus('saved');
+            calculateDetailsFinancials();
         } catch (e) {
             console.error("Erro ao atualizar o veículo na nuvem:", e);
             setAutoSaveStatus('error');
@@ -2171,10 +2137,6 @@ export async function confirmCarSale(event) {
         return;
     }
 
-    const despesasCarro = (state.despesas || []).filter(d => String(d.carId) === String(car.id) || String(d.car_id) === String(car.id)).reduce((sum, d) => sum + (Number(d.val) || 0), 0);
-    const buyPrice = Number(car.buyPrice) || 0;
-    const profit = sellPrice - buyPrice - despesasCarro;
-    const margin = sellPrice > 0 ? (profit / sellPrice) * 100 : 0;
 
     const saleData = {
         carId: Number(car.id),
@@ -2189,8 +2151,6 @@ export async function confirmCarSale(event) {
         sellPrice,
         sell_price: sellPrice,
         date,
-        profit,
-        margin,
         type
     };
 
@@ -2236,7 +2196,7 @@ export async function confirmCarSale(event) {
     if (state.supabaseClient && state.sessionUser && state.sessionUser.id !== 'adm-master-session') {
         try {
             await state.supabaseClient.from('estoque').update({ status: 'vendido', sell_price: sellPrice }).eq('id', car.id);
-            const supaSaleData = { car_id: car.id, client, sell_price: sellPrice, date, profit, margin, type };
+            const supaSaleData = { car_id: car.id, client, sell_price: sellPrice, date, type };
             if (documentStr) supaSaleData.client_document = documentStr;
             if (sellerCnpj) supaSaleData.seller_cnpj = sellerCnpj;
             await state.supabaseClient.from('vendas').insert(supaSaleData);
@@ -2312,7 +2272,7 @@ export function renderCarSaleCard(car) {
             saleCardTitle.innerHTML = `Venda Registrada <span class="badge ${badgeType}" style="margin-left:8px; font-size:11px; vertical-align:middle; text-transform:uppercase;">${existingSale.type === 'repasse' ? 'Repasse' : 'Concluída'}</span>`;
         }
         if (saleCardSubtitle) {
-            saleCardSubtitle.innerHTML = `Venda #${existingSale.id} realizada em <strong>${formattedDate}</strong> • Lucro Líquido: <strong style="color:var(--green-profit);">${formatCurrency(existingSale.profit || 0)}</strong>`;
+            saleCardSubtitle.innerHTML = `Venda #${existingSale.id} realizada em <strong>${formattedDate}</strong> • Resultado por veículo: <strong style="color:var(--green-profit);">${existingSale.financials?.result == null ? 'Não calculado' : formatCurrency(existingSale.financials.result)}</strong>`;
         }
         if (saleCardIcon) {
             saleCardIcon.setAttribute('data-lucide', 'badge-check');
@@ -2416,9 +2376,6 @@ export async function saveCarDetailsSale(vendaId) {
     const finalPriceInput = document.getElementById("cd-sell-final-price");
     const regularSellInput = document.getElementById("cd-sell");
     const sellPrice = parseCurrencyBR(finalPriceInput?.value) || parseCurrencyBR(regularSellInput?.value) || car.sellPrice || 0;
-    const despesasCarro = (state.despesas || []).filter(d => String(d.carId) === String(carId) || String(d.car_id) === String(carId)).reduce((sum, d) => sum + (Number(d.val) || 0), 0);
-    const profit = sellPrice - (car.buyPrice || 0) - despesasCarro;
-    const margin = sellPrice > 0 ? (profit / sellPrice) * 100 : 0;
 
     // 1. Update in-memory state
     const v = state.vendas.find(v => String(v.id) === String(vendaId));
@@ -2430,8 +2387,6 @@ export async function saveCarDetailsSale(vendaId) {
         v.seller_cnpj = sellerCnpj;
         v.sellPrice = sellPrice;
         v.sell_price = sellPrice;
-        v.profit = profit;
-        v.margin = margin;
         v.date = date;
         v.type = type;
     }
@@ -2454,8 +2409,6 @@ export async function saveCarDetailsSale(vendaId) {
                 seller_cnpj: sellerCnpj,
                 sellPrice,
                 sell_price: sellPrice,
-                profit,
-                margin,
                 date,
                 type
             })
@@ -2467,7 +2420,7 @@ export async function saveCarDetailsSale(vendaId) {
     // 3. Persist to Supabase if authenticated
     if (state.supabaseClient && state.sessionUser && state.sessionUser.id !== 'adm-master-session') {
         try {
-            const updateData = { client, sell_price: sellPrice, profit, margin, date, type };
+            const updateData = { client, sell_price: sellPrice, date, type };
             if (documentStr) updateData.client_document = documentStr;
             if (sellerCnpj) updateData.seller_cnpj = sellerCnpj;
 

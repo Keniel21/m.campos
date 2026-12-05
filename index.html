@@ -222,10 +222,13 @@
                             <i data-lucide="grid"></i>
                         </button>
                     </div>
-                    <button class="btn btn-secondary btn-export-excel" onclick="exportEstoqueToExcel()"
-                        title="Exportar estoque para planilha Excel (CSV)">
-                        <i data-lucide="file-spreadsheet"></i> Exportar
-                    </button>
+                    <details id="stock-export-menu" class="stock-export-menu">
+                        <summary class="btn btn-secondary btn-export-excel"><i data-lucide="file-spreadsheet"></i> Exportar</summary>
+                        <div class="stock-export-options">
+                            <button type="button" data-vehicle-export onclick="exportEstoqueToExcel('inventory')">Estoque (.xlsx)</button>
+                            <button type="button" data-vehicle-export onclick="exportEstoqueToExcel('sales')">Vendas do período (.xlsx)</button>
+                        </div>
+                    </details>
                 </div>
             </div>
 
@@ -614,7 +617,7 @@
                                     <div class="widget-title-wrap">
                                         <i data-lucide="pie-chart" class="widget-icon" style="color:var(--green-profit);"></i>
                                         <div>
-                                            <h3 class="widget-title">Análise de Lucro e Retorno</h3>
+                                            <h3 class="widget-title">Resultado do veículo</h3>
                                             <span class="widget-subtitle">Cálculo de margem real projetada</span>
                                         </div>
                                     </div>
@@ -656,17 +659,18 @@
                                     </div>
                                 </div>
 
+                                <p id="cd-finance-note" class="finance-calculation-note" aria-live="polite"></p>
                                 <div class="premium-fin-metrics-summary">
                                     <div class="fin-summary-row">
-                                        <span class="metric-lbl"><i data-lucide="wrench"></i> Despesas do Pátio (Oficina/Estética)</span>
+                                        <span class="metric-lbl"><i data-lucide="wrench"></i> Despesas vinculadas ao veículo</span>
                                         <span class="metric-val red" id="cd-fin-expenses">R$ 0,00</span>
                                     </div>
                                     <div class="fin-summary-row highlight-profit">
-                                        <span class="metric-lbl"><i data-lucide="trending-up"></i> Margem Líquida Estimada</span>
+                                        <span class="metric-lbl"><i data-lucide="trending-up"></i> <span id="cd-margin-label">Margem estimada</span></span>
                                         <span class="metric-val" id="cd-margin">0.0%</span>
                                     </div>
                                     <div class="fin-summary-row highlight-net">
-                                        <span class="metric-lbl"><i data-lucide="badge-dollar-sign"></i> Lucro Líquido Projetado</span>
+                                        <span class="metric-lbl"><i data-lucide="badge-dollar-sign"></i> <span id="cd-profit-label">Resultado estimado</span></span>
                                         <span class="metric-val green" id="cd-profit">R$ 0,00</span>
                                     </div>
                                 </div>
@@ -1257,7 +1261,7 @@
                         <h4>Saldo do Período</h4>
                         <p id="fin-liquido">R$ 0,00</p>
                         <span>Vendas − compras − despesas do período</span>
-                        <h4 style="margin-top:12px">Lucro das Vendas</h4>
+                        <h4 id="fin-result-title" style="margin-top:12px">Resultado das vendas</h4>
                         <p id="fin-lucro-vendas" style="font-size:20px">R$ 0,00</p>
                         <span>Resultado atualizado dos veículos vendidos</span>
                     </div>
@@ -2045,9 +2049,9 @@
                                 required></div>
                     </div>
                     <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-                        <div><label>Lucro Real (R$)</label><input type="number" id="edit-venda-profit"
+                        <div><label>Lucro Real (R$)</label><input type="number" id="edit-venda-profit" readonly
                                 class="form-control" required></div>
-                        <div><label>Margem (%)</label><input type="number" id="edit-venda-margin" class="form-control"
+                        <div><label>Margem (%)</label><input type="number" id="edit-venda-margin" readonly class="form-control"
                                 step="0.1" required></div>
                     </div>
                     <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">

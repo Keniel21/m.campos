@@ -108,8 +108,10 @@ export function renderVendasTable(searchQuery = '') {
 
     // Calculate KPI summaries
     const totalFaturamento = vendasFiltradas.reduce((sum, v) => sum + (v.sellPrice || 0), 0);
-    const totalLucro = vendasFiltradas.reduce((sum, v) => sum + (v.profit || 0), 0);
-    const margemMedia = totalFaturamento > 0 ? (totalLucro / totalFaturamento) * 100 : 0;
+    const calculable = vendasFiltradas.filter(v => v.financials?.state === 'realized');
+    const totalLucro = calculable.reduce((sum, v) => sum + Number(v.financials.result), 0);
+    const calculableRevenue = calculable.reduce((sum,v) => sum + Number(v.financials.salePrice),0);
+    const margemMedia = calculableRevenue > 0 ? (totalLucro / calculableRevenue) * 100 : 0;
     const totalEntregues = vendasFiltradas.length;
 
     const elFat = document.getElementById("sales-kpi-faturamento");
@@ -183,8 +185,8 @@ export function renderVendasTable(searchQuery = '') {
                 </span>
             </div>
             <div style="font-family:monospace; font-weight:600; color:var(--blue-primary);">${formatCurrency(v.sellPrice)}</div>
-            <div style="font-family:monospace; color: var(--green-profit); font-weight:600">${formatCurrency(v.profit)}</div>
-            <div style="font-family:monospace; color: var(--text-light);">${v.margin.toFixed(1)}%</div>
+            <div style="font-family:monospace; color: var(--green-profit); font-weight:600">${v.financials?.result == null ? 'Não calculado' : formatCurrency(v.financials.result)}</div>
+            <div style="font-family:monospace; color: var(--text-light);">${v.financials?.margin == null ? '—' : Number(v.financials.margin).toFixed(1) + '%'}</div>
             <div><span class="badge ${v.type}">${v.type === 'repasse' ? 'repasse' : (v.type === 'outros' ? 'outros' : 'varejo')}</span></div>
             <div style="display:flex; gap:6px; justify-content:center; align-items:center;">
                 <button class="btn btn-secondary" style="padding:6px; border-radius:8px;" onclick="window.openCarDetails(${car.id || v.carId}, 'vendas')" title="Ficha Técnica / Documentos"><i data-lucide="car" style="width:14px;height:14px;margin-right:4px;"></i>Ficha</button>
@@ -257,8 +259,6 @@ export async function saveEditVenda(event) {
     const customSellerCnpj = document.getElementById("edit-venda-seller-cnpj-custom")?.value;
     const sellerCnpj = (rawSellerCnpj === 'custom' ? customSellerCnpj : (rawSellerCnpj || "")).trim();
     const sellPrice = parseFloat(document.getElementById("edit-venda-price")?.value) || 0;
-    const profit = parseFloat(document.getElementById("edit-venda-profit")?.value) || 0;
-    const margin = parseFloat(document.getElementById("edit-venda-margin")?.value) || 0;
     const date = document.getElementById("edit-venda-date")?.value || "";
     const type = document.getElementById("edit-venda-type")?.value || "convencional";
 
@@ -269,8 +269,6 @@ export async function saveEditVenda(event) {
         v.sellerCnpj = sellerCnpj;
         v.seller_cnpj = sellerCnpj;
         v.sellPrice = sellPrice;
-        v.profit = profit;
-        v.margin = margin;
         v.date = date;
         v.type = type;
     }
@@ -285,8 +283,6 @@ export async function saveEditVenda(event) {
                 sellerCnpj,
                 seller_cnpj: sellerCnpj,
                 sellPrice,
-                profit,
-                margin,
                 date,
                 type
             })
@@ -296,7 +292,7 @@ export async function saveEditVenda(event) {
     // Persist to Supabase if authenticated
     if (state.supabaseClient && state.sessionUser && state.sessionUser.id !== 'adm-master-session') {
         try {
-            const updateData = { client, sell_price: sellPrice, profit, margin, date, type };
+            const updateData = { client, sell_price: sellPrice, date, type };
             if (sellerCnpj) updateData.seller_cnpj = sellerCnpj;
             const { error: errUpdate } = await state.supabaseClient.from('vendas').update(updateData).eq('id', vendaId);
             if (errUpdate && errUpdate.message?.includes('seller_cnpj')) {
@@ -471,16 +467,28 @@ export function downloadCSV(data, headers, fileName) {
     }
 }
 
-export function exportEstoqueToExcel() {
+let exportingVehicles = false;
+export async function exportEstoqueToExcel(kind = 'inventory') {
+    if (exportingVehicles) return;
     const period = readStockPeriod();
     const error = stockPeriodResult([], period).error;
     if (error) { window.showToast?.(error, 'warning'); return; }
-    const headers = ["ID", "Modelo", "Ano", "KM", "Valor Compra", "Valor Venda", "Tipo", "Situação no pátio", "Placa", "Cor", "Chassi", "Status MC", "Status", "Loja de compra"];
-    const activeCars = applyInventoryColumnFilters(filterStock(state.estoque, document.getElementById('search-estoque')?.value || '', document.getElementById('filter-estoque-status')?.value || 'todos', readStockPeriod(), state.vendas || []));
-    const rows = activeCars.map(c => [
-        c.id, c.model, c.year, c.km, c.buyPrice, c.sellPrice, c.type, c.status, c.plate || "", c.color || "", c.chassis || "", pendingLabel(c.statusMc, state.status_mc_options), pendingLabel(c.customStatus, state.status_options), pendingLabel(c.purchaseStore, state.purchase_store_options)
-    ]);
-    downloadCSV(rows, headers, `autodrive_estoque_${new Date().toISOString().split('T')[0]}.csv`);
+    if (kind === 'sales' && period.mode !== 'sale') { window.showToast?.('Selecione Data da venda e o período desejado antes de exportar vendas.', 'warning'); return; }
+    window.renderEstoque?.();
+    const vehicleIds = window.getFilteredStockIds?.() || [];
+    if (!vehicleIds.length) { window.showToast?.('Nenhum veículo corresponde aos filtros selecionados.', 'warning'); return; }
+    exportingVehicles = true;
+    document.querySelectorAll('[data-vehicle-export]').forEach(button => button.disabled = true);
+    try {
+        const response = await fetch('/api/crm/reports/vehicles.xlsx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, vehicleIds, period, query: window.getInventorySearchQuery?.() || '', status: document.getElementById('filter-estoque-status')?.value || 'todos' }) });
+        if (!response.ok) throw new Error('Não foi possível gerar a planilha. Atualize a página e tente novamente.');
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement('a'); link.href = url;
+        link.download = 'mcampos-' + (kind === 'sales' ? 'vendas-' : 'estoque-') + (state.serverDate || new Date().toISOString().slice(0,10)) + '.xlsx';
+        document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+        const menu = document.getElementById('stock-export-menu'); if (menu) menu.open = false;
+    } catch (failure) { window.showToast?.(failure.message, 'error'); }
+    finally { exportingVehicles = false; document.querySelectorAll('[data-vehicle-export]').forEach(button => button.disabled = false); }
 }
 
 export function exportLeadsToExcel() {
@@ -492,159 +500,8 @@ export function exportLeadsToExcel() {
 }
 
 export function exportVendasToExcel() {
-    const { start, end } = getFilteredDates();
-    const periodLabel = getPeriodLabel() || "Período Ativo";
-    const periodSlug = (state.activePeriodFilter || 'periodo').replace(/[^a-zA-Z0-9_-]/g, '_');
-
-    // 1. Filter sales according to the active selected period
-    let vendasFiltradas = [...state.vendas].filter(v => {
-        if (!v.date) return false;
-        const d = new Date(v.date + 'T12:00:00');
-        return d >= start && d <= end;
-    });
-
-    // 2. Also respect any active search filter on the sales table
-    const searchVal = (document.getElementById("search-vendas")?.value || '').trim().toLowerCase();
-    if (searchVal) {
-        vendasFiltradas = vendasFiltradas.filter(v => {
-            const car = state.estoque.find(c => String(c.id) === String(v.carId)) || {};
-            const sellerCnpjVal = v.sellerCnpj || v.seller_cnpj || "";
-            const clientVal = v.client || "";
-            const clientDocVal = v.clientDocument || v.client_document || "";
-            const sellerVal = v.seller || v.vendedor || "";
-            const typeVal = v.type || "";
-            const modelVal = car.model || "";
-            const plateVal = car.plate || "";
-            const colorVal = car.color || "";
-            const chassisVal = car.chassis || "";
-            const yearVal = car.year ? String(car.year) : "";
-            const dateVal = v.date || "";
-            const formattedDate = v.date ? v.date.split('-').reverse().join('/') : "";
-
-            return clientVal.toLowerCase().includes(searchVal) ||
-                clientDocVal.toLowerCase().includes(searchVal) ||
-                modelVal.toLowerCase().includes(searchVal) ||
-                plateVal.toLowerCase().includes(searchVal) ||
-                colorVal.toLowerCase().includes(searchVal) ||
-                chassisVal.toLowerCase().includes(searchVal) ||
-                yearVal.toLowerCase().includes(searchVal) ||
-                sellerCnpjVal.toLowerCase().includes(searchVal) ||
-                sellerVal.toLowerCase().includes(searchVal) ||
-                typeVal.toLowerCase().includes(searchVal) ||
-                dateVal.includes(searchVal) ||
-                formattedDate.includes(searchVal);
-        });
-    }
-
-    if (vendasFiltradas.length === 0) {
-        const msg = `Nenhuma venda encontrada para o período selecionado (${periodLabel}).`;
-        if (window.showToast) {
-            window.showToast(msg, "warning");
-        } else {
-            alert(msg);
-        }
-        return;
-    }
-
-    // Sort matching table view: newest sales first
-    vendasFiltradas.sort((a, b) => new Date(b.date + 'T12:00:00') - new Date(a.date + 'T12:00:00'));
-
-    const headers = [
-        "ID Venda",
-        "Data da Venda",
-        "Período Filtrado",
-        "CNPJ Vendedor (Emitente)",
-        "Razão Social Vendedora",
-        "Comprador / Destinatário",
-        "CPF / CNPJ Comprador",
-        "Veículo / Modelo",
-        "Ano",
-        "Placa",
-        "Chassi",
-        "Renavam",
-        "Valor Compra (R$)",
-        "Valor Venda (R$)",
-        "Lucro Real (R$)",
-        "Margem (%)",
-        "Tipo / Canal"
-    ];
-
-    const defaultCompany = (state.companyCnpjs && state.companyCnpjs.find(c => c.isDefault)) || 
-                           (state.companyCnpjs && state.companyCnpjs[0]) || 
-                           { cnpj: "65.760.566/0001-67", name: "M. DIAS DE CAMPOS LTDA" };
-
-    const rows = vendasFiltradas.map(v => {
-        const car = state.estoque.find(c => String(c.id) === String(v.carId)) || {
-            model: "Veículo de Giro", year: "", plate: "", chassis: "", renavam: "", buyPrice: 0
-        };
-        const rawSellerCnpj = v.sellerCnpj || v.seller_cnpj || defaultCompany.cnpj;
-        const matchingCompany = (state.companyCnpjs || []).find(c => c.cnpj === rawSellerCnpj) || defaultCompany;
-        const sellerName = matchingCompany.name || "AutoDrive Revenda";
-        const clientDoc = v.clientDocument || v.client_document || "";
-        const formattedDate = v.date ? v.date.split('-').reverse().join('/') : "";
-
-        const buyPriceVal = car.buyPrice !== undefined && car.buyPrice !== null ? Number(car.buyPrice) : 0;
-        const sellPriceVal = v.sellPrice !== undefined && v.sellPrice !== null ? Number(v.sellPrice) : 0;
-        const profitVal = v.profit !== undefined && v.profit !== null ? Number(v.profit) : (sellPriceVal - buyPriceVal);
-        const marginVal = v.margin !== undefined && v.margin !== null ? Number(v.margin) : (sellPriceVal > 0 ? (profitVal / sellPriceVal) * 100 : 0);
-
-        return [
-            v.id,
-            formattedDate || v.date,
-            periodLabel,
-            rawSellerCnpj,
-            sellerName,
-            v.client || "",
-            clientDoc,
-            car.model || "Veículo de Giro",
-            car.year || "",
-            car.plate || "",
-            car.chassis || "",
-            car.renavam || "",
-            buyPriceVal.toFixed(2).replace('.', ','),
-            sellPriceVal.toFixed(2).replace('.', ','),
-            profitVal.toFixed(2).replace('.', ','),
-            marginVal.toFixed(1).replace('.', ','),
-            v.type || "convencional"
-        ];
-    });
-
-    // 3. Add summary row with accounting totals for the filtered period
-    const totalCompra = vendasFiltradas.reduce((sum, v) => {
-        const car = state.estoque.find(c => String(c.id) === String(v.carId));
-        return sum + (car && car.buyPrice ? Number(car.buyPrice) : 0);
-    }, 0);
-    const totalVenda = vendasFiltradas.reduce((sum, v) => sum + (Number(v.sellPrice) || 0), 0);
-    const totalLucro = vendasFiltradas.reduce((sum, v) => sum + (Number(v.profit) || 0), 0);
-    const margemMedia = totalVenda > 0 ? (totalLucro / totalVenda) * 100 : 0;
-
-    rows.push([
-        "TOTAL DO PERÍODO",
-        `${vendasFiltradas.length} veículo(s) comercializado(s)`,
-        periodLabel,
-        "-",
-        "-",
-        "-",
-        "-",
-        "-",
-        "-",
-        "-",
-        "-",
-        "-",
-        totalCompra.toFixed(2).replace('.', ','),
-        totalVenda.toFixed(2).replace('.', ','),
-        totalLucro.toFixed(2).replace('.', ','),
-        margemMedia.toFixed(1).replace('.', ','),
-        "-"
-    ]);
-
-    const dateStr = new Date().toISOString().split('T')[0];
-    const fileName = `relatorio_contabil_vendas_${periodSlug}_${dateStr}.csv`;
-    downloadCSV(rows, headers, fileName);
-
-    if (window.showToast) {
-        window.showToast(`Relatório Contábil exportado! (${vendasFiltradas.length} vendas • ${periodLabel})`, 'success');
-    }
+    window.showToast?.('No estoque, selecione Data da venda e use Exportar → Vendas do período.', 'info');
+    window.switchTab?.('estoque');
 }
 
 export function exportDespesasToExcel() {
@@ -727,9 +584,6 @@ export async function saveSale(event) {
     }
 
     const finalPrice = sellPrice > 0 ? sellPrice : (Number(car.sellPrice) || 0);
-    const despesasCarro = (state.despesas || []).filter(d => String(d.carId) === String(car.id) || String(d.car_id) === String(car.id)).reduce((sum, d) => sum + (Number(d.val) || 0), 0);
-    const profit = finalPrice - (Number(car.buyPrice) || 0) - despesasCarro;
-    const margin = finalPrice > 0 ? (profit / finalPrice) * 100 : 0;
     const defaultCnpj = (state.companyCnpjs && state.companyCnpjs.find(c => c.isDefault))?.cnpj || "65.760.566/0001-67";
 
     const saleData = {
@@ -745,8 +599,6 @@ export async function saveSale(event) {
         sellPrice: finalPrice,
         sell_price: finalPrice,
         date,
-        profit,
-        margin,
         type
     };
 
@@ -796,8 +648,6 @@ export async function saveSale(event) {
                 client,
                 sell_price: finalPrice,
                 date,
-                profit,
-                margin,
                 type,
                 seller_cnpj: defaultCnpj
             });

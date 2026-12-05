@@ -37,9 +37,12 @@ export function renderFinanceiro() {
     const liquidoEl = document.getElementById("fin-liquido");
     if (liquidoEl) liquidoEl.innerText = formatCurrency(liquidoReal);
     const lucroVendasEl = document.getElementById('fin-lucro-vendas');
-    if (lucroVendasEl) lucroVendasEl.innerText = formatCurrency(summary.salesProfit);
+    if (lucroVendasEl) lucroVendasEl.innerText = summary.salesCalculated === 0 && (summary.salesWithoutResult || summary.salesWithoutVehicle) ? 'Não calculado' : formatCurrency(summary.salesProfit);
+    const resultTitle = document.getElementById('fin-result-title');
+    if (resultTitle) resultTitle.textContent = summary.salesWithoutResult || summary.salesWithoutVehicle ? 'Resultado das vendas (parcial)' : 'Resultado das vendas';
     const notices = [];
     if (summary.purchasesWithoutDate) notices.push(`${summary.purchasesWithoutDate} compra(s) sem data válida não entram nas saídas. Confira a data de aquisição na ficha.`);
+    if (summary.salesWithoutResult) notices.push(`${summary.salesWithoutResult} venda(s) com dados incompletos ou vínculos ambíguos não entram no subtotal de resultado. Confira as fichas.`);
     if (summary.salesWithoutVehicle) notices.push(`${summary.salesWithoutVehicle} venda(s) sem veículo cadastrado não entram no lucro das vendas.`);
     const noticeEl = document.getElementById('fin-data-notice');
     if (noticeEl) { noticeEl.textContent = notices.join(' '); noticeEl.hidden = notices.length === 0; }

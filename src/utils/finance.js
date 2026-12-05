@@ -18,19 +18,15 @@ export function summarizeFinance(cars, sales, expenses, start, end) {
     const periodSales = sales.filter(sale => inPeriod(sale.date));
     const periodExpenses = expenses.filter(expense => inPeriod(expense.date));
     const carsById = new Map(cars.map(car => [String(car.id), car]));
-    const costsByVehicle = new Map();
-    for (const expense of expenses) {
-        const id = vehicleId(expense);
-        if (id) costsByVehicle.set(id, (costsByVehicle.get(id) || 0) + cents(expense.val));
-    }
     const revenue = periodSales.reduce((sum, sale) => sum + cents(sale.sellPrice ?? sale.sell_price), 0);
     const acquisitions = purchases.reduce((sum, car) => sum + cents(car.buyPrice ?? car.buy_price), 0);
     const operatingExpenses = periodExpenses.reduce((sum, expense) => sum + cents(expense.val), 0);
-    let salesProfit = 0, salesWithoutVehicle = 0;
+    let salesProfit = 0, salesWithoutVehicle = 0, salesWithoutResult = 0, salesCalculated = 0;
     for (const sale of periodSales) {
         const id = vehicleId(sale), car = carsById.get(id);
         if (!car) { salesWithoutVehicle++; continue; }
-        salesProfit += cents(sale.sellPrice ?? sale.sell_price) - cents(car.buyPrice ?? car.buy_price) - (costsByVehicle.get(id) || 0);
+        if (sale.financials?.state !== 'realized' || sale.financials.result == null) { salesWithoutResult++; continue; }
+        salesProfit += cents(sale.financials.result); salesCalculated++;
     }
     return {
         revenue: revenue / 100, acquisitions: acquisitions / 100,
@@ -38,6 +34,6 @@ export function summarizeFinance(cars, sales, expenses, start, end) {
         cashBalance: (revenue - acquisitions - operatingExpenses) / 100,
         salesProfit: salesProfit / 100, periodExpenses,
         purchasesWithoutDate: cars.filter(car => cents(car.buyPrice ?? car.buy_price) !== 0 && !dated(purchaseDate(car))).length,
-        salesWithoutVehicle
+        salesWithoutVehicle, salesWithoutResult, salesCalculated
     };
 }

@@ -8,8 +8,9 @@ public class DesktopService {
     private final CrmService service;
     private final RecordRepository records;
     private final DocumentStorage storage;
-    public DesktopService(CrmService service, RecordRepository records, DocumentStorage storage) { this.service = service; this.records = records; this.storage = storage; }
-    long alias(CrmRecord record) {
+    private final FinancialSnapshot financials;
+    public DesktopService(CrmService service, RecordRepository records, DocumentStorage storage, FinancialSnapshot financials) { this.service = service; this.records = records; this.storage = storage; this.financials = financials; }
+    static long alias(CrmRecord record) {
         var actual = (CrmRecord) org.hibernate.Hibernate.unproxy(record);
         try {
             long legacy = Long.parseLong(Objects.toString(actual.legacyId, ""));
@@ -44,10 +45,18 @@ public class DesktopService {
     }
     public Map<String,Object> snapshot() {
         Map<String,Object> result = new LinkedHashMap<>();
-        // Populate the persistence context once before resolving vehicle aliases on linked records.
-        // Avoid hundreds of individual vehicle queries over the remote database connection.
-        result.put("estoque",list("estoque"));
-        for (String module : CrmService.MODULES) if(!module.equals("estoque")) result.put(module, list(module));
+        var loaded = new LinkedHashMap<String,List<CrmRecord>>();
+        loaded.put("estoque",records.findByModuleOrderByIdAsc("estoque"));
+        for(String module:CrmService.MODULES) if(!module.equals("estoque")) loaded.put(module,records.findByModuleOrderByIdAsc(module));
+        var calculated = financials.read(loaded.get("estoque"),loaded.get("vendas"),loaded.get("despesas"));
+        for(var entry:loaded.entrySet()) {
+            var rows = entry.getValue().stream().map(this::view).toList();
+            if(entry.getKey().equals("estoque")) for(var car:rows) car.put("financials",calculated.cars().get(car.get("id").toString()));
+            if(entry.getKey().equals("vendas")) for(var sale:rows) {
+                var finance=calculated.sales().get(sale.get("id").toString());sale.put("financials",finance);sale.put("profit",finance.get("result"));sale.put("margin",finance.get("margin"));
+            }
+            result.put(entry.getKey(),rows);
+        }
         result.put("serverDate", java.time.LocalDate.now().toString());
         return result;
     }

@@ -8366,3 +8366,12 @@ body.dark-mode .emerald-glow-card {
 #stock-period-note.is-error { color:var(--red-alert); }
 .stock-period-controls [hidden] { display:none !important; }
 @media (max-width:600px) { .stock-period-controls, .stock-period-range { gap:10px; } .stock-period-controls .form-control { width:160px; max-width:100%; } }
+
+.stock-export-menu { position:relative; }
+.stock-export-menu summary { list-style:none; cursor:pointer; }
+.stock-export-menu summary::-webkit-details-marker { display:none; }
+.stock-export-options { position:absolute; right:0; top:calc(100% + 6px); z-index:80; width:235px; padding:6px; border:1px solid var(--border-subtle); border-radius:12px; background:var(--card-bg); box-shadow:0 8px 24px #0002; }
+.stock-export-options button { display:block; width:100%; padding:10px 12px; text-align:left; border:0; border-radius:8px; color:var(--text-light); background:transparent; cursor:pointer; }
+.stock-export-options button:hover { background:var(--bg-color); }
+.stock-export-options button:disabled { opacity:.5; cursor:wait; }
+.finance-calculation-note { color:var(--text-muted); font-size:12px; line-height:1.5; margin:10px 0; }

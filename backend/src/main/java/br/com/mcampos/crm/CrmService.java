@@ -87,15 +87,7 @@ public class CrmService {
                     vehicle.getPayload().put("status", "vendido");
                     vehicle.getPayload().put("soldDate", data.get("date"));
                     vehicle.getPayload().put("sellPrice", data.get("sellPrice"));
-                    BigDecimal price = new BigDecimal(data.get("sellPrice").toString());
-                    BigDecimal cost = new BigDecimal(Objects.toString(vehicle.getPayload().get("buyPrice"), "0"));
-                    BigDecimal expenses = records.findByModuleOrderByIdAsc("despesas").stream()
-                        .filter(r -> r.getVehicle() != null && r.getVehicle().getId().equals(vehicle.getId()))
-                        .map(r -> new BigDecimal(Objects.toString(r.getPayload().get("val"), "0")))
-                        .reduce(BigDecimal.ZERO, BigDecimal::add);
-                    BigDecimal profit = price.subtract(cost).subtract(expenses).setScale(2, java.math.RoundingMode.HALF_UP);
-                    data.put("profit", profit);
-                    data.put("margin", profit.multiply(BigDecimal.valueOf(100)).divide(price, 2, java.math.RoundingMode.HALF_UP));
+                    applySaleResult(data, vehicle);
                 }
                 record.setVehicle(vehicle);
             } else if (module.equals("vendas") || module.equals("documentos")) {
@@ -153,21 +145,18 @@ public class CrmService {
             throw bad("Este veículo está na lixeira. Restaure-o antes de alterar a ficha ou seus vínculos.");
     }
     void recalculateSales(CrmRecord vehicle) {
-        BigDecimal cost = new BigDecimal(Objects.toString(vehicle.getPayload().get("buyPrice"), "0"));
-        BigDecimal expenses = records.findByModuleOrderByIdAsc("despesas").stream()
-            .filter(r -> r.getVehicle() != null && r.getVehicle().getId().equals(vehicle.getId()))
-            .map(r -> new BigDecimal(Objects.toString(r.getPayload().get("val"), "0")))
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
         for (var sale : records.findByModuleOrderByIdAsc("vendas")) {
             if (sale.getVehicle() == null || !sale.getVehicle().getId().equals(vehicle.getId())) continue;
-            BigDecimal price = new BigDecimal(Objects.toString(sale.getPayload().getOrDefault("sellPrice", sale.getPayload().get("sell_price")), "0"));
-            if (price.signum() <= 0) continue;
             var payload = new LinkedHashMap<>(sale.getPayload());
-            BigDecimal profit = price.subtract(cost).subtract(expenses).setScale(2, java.math.RoundingMode.HALF_UP);
-            payload.put("profit", profit);
-            payload.put("margin", profit.multiply(BigDecimal.valueOf(100)).divide(price, 2, java.math.RoundingMode.HALF_UP));
+            applySaleResult(payload, vehicle);
             sale.setPayload(payload);
         }
+    }
+    void applySaleResult(Map<String,Object> data, CrmRecord vehicle) {
+        var expenses = records.findByModuleOrderByIdAsc("despesas").stream()
+            .filter(e -> e.getVehicle() != null && e.getVehicle().getId().equals(vehicle.getId())).map(CrmRecord::getPayload).toList();
+        var result = VehicleFinance.calculate(vehicle.getPayload(), List.of(data), expenses);
+        data.put("profit", result.get("result")); data.put("margin", result.get("margin"));
     }
     void validate(String module, Map<String, Object> data) {
         String required = switch (module) {
