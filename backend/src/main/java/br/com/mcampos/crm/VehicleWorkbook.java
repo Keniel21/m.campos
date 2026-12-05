@@ -48,6 +48,16 @@ class VehicleWorkbook {
             selection.add(car);
         }
         try (var workbook = new XSSFWorkbook(); var bytes = new ByteArrayOutputStream()) {
+            workbook.getFontAt(0).setFontName("Arial"); workbook.getFontAt(0).setFontHeightInPoints((short)10);
+            var stylesheet = workbook.getStylesSource().getCTStylesheet();
+            var stylesRoot = stylesheet.getDomNode();
+            var document = stylesRoot.getOwnerDocument();
+            String namespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            var normalStyles = document.createElementNS(namespace,"cellStyles"); normalStyles.setAttribute("count","1");
+            var normal = document.createElementNS(namespace,"cellStyle"); normal.setAttribute("name","Normal"); normal.setAttribute("xfId","0"); normal.setAttribute("builtinId","0"); normalStyles.appendChild(normal);
+            org.w3c.dom.Node before = null;
+            for(var child=stylesRoot.getFirstChild();child!=null;child=child.getNextSibling()) if(Set.of("dxfs","tableStyles","colors","extLst").contains(Objects.toString(child.getLocalName(),""))) { before=child;break; }
+            stylesRoot.insertBefore(normalStyles,before);
             var base = workbook.createCellStyle(); var font = workbook.createFont(); font.setFontName("Arial"); font.setFontHeightInPoints((short)10); base.setFont(font); base.setVerticalAlignment(VerticalAlignment.CENTER);
             var header = workbook.createCellStyle(); header.cloneStyleFrom(base); header.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex()); header.setFillPattern(FillPatternType.SOLID_FOREGROUND); var headerFont = workbook.createFont(); headerFont.setFontName("Arial"); headerFont.setFontHeightInPoints((short)10); headerFont.setBold(true); headerFont.setColor(IndexedColors.WHITE.getIndex()); header.setFont(headerFont); header.setWrapText(true);
             var money = workbook.createCellStyle(); money.cloneStyleFrom(base); money.setDataFormat(workbook.createDataFormat().getFormat("\"R$\" #,##0.00;[Red](\"R$\" #,##0.00);\"R$\" 0.00"));
