@@ -48,7 +48,6 @@ class VehicleWorkbook {
             selection.add(car);
         }
         try (var workbook = new XSSFWorkbook(); var bytes = new ByteArrayOutputStream()) {
-            workbook.getFontAt(0).setFontName("Arial"); workbook.getFontAt(0).setFontHeightInPoints((short)10);
             var stylesheet = workbook.getStylesSource().getCTStylesheet();
             var stylesRoot = stylesheet.getDomNode();
             var document = stylesRoot.getOwnerDocument();
@@ -58,21 +57,22 @@ class VehicleWorkbook {
             org.w3c.dom.Node before = null;
             for(var child=stylesRoot.getFirstChild();child!=null;child=child.getNextSibling()) if(Set.of("dxfs","tableStyles","colors","extLst").contains(Objects.toString(child.getLocalName(),""))) { before=child;break; }
             stylesRoot.insertBefore(normalStyles,before);
-            var base = workbook.createCellStyle(); var font = workbook.createFont(); font.setFontName("Arial"); font.setFontHeightInPoints((short)10); base.setFont(font); base.setVerticalAlignment(VerticalAlignment.CENTER);
-            var header = workbook.createCellStyle(); header.cloneStyleFrom(base); header.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex()); header.setFillPattern(FillPatternType.SOLID_FOREGROUND); var headerFont = workbook.createFont(); headerFont.setFontName("Arial"); headerFont.setFontHeightInPoints((short)10); headerFont.setBold(true); headerFont.setColor(IndexedColors.WHITE.getIndex()); header.setFont(headerFont); header.setWrapText(true);
-            var money = workbook.createCellStyle(); money.cloneStyleFrom(base); money.setDataFormat(workbook.createDataFormat().getFormat("\"R$\" #,##0.00;[Red](\"R$\" #,##0.00);\"R$\" 0.00"));
-            var percent = workbook.createCellStyle(); percent.cloneStyleFrom(base); percent.setDataFormat(workbook.createDataFormat().getFormat("0.00%;[Red](0.00%)"));
-            var dateStyle = workbook.createCellStyle(); dateStyle.cloneStyleFrom(base); dateStyle.setDataFormat(workbook.createDataFormat().getFormat("dd/mm/yyyy"));
-            var title = workbook.createCellStyle(); title.cloneStyleFrom(base); var titleFont = workbook.createFont(); titleFont.setFontName("Arial"); titleFont.setFontHeightInPoints((short)14); titleFont.setBold(true); title.setFont(titleFont);
+            // Keep the workbook visually plain; formats below only identify numeric and date values.
+            var base = workbook.getCellStyleAt(0);
+            var header = base;
+            var title = base;
+            var money = workbook.createCellStyle(); money.setDataFormat(workbook.createDataFormat().getFormat("0.00"));
+            var percent = workbook.createCellStyle(); percent.setDataFormat(workbook.createDataFormat().getFormat("0.00%"));
+            var dateStyle = workbook.createCellStyle(); dateStyle.setDataFormat(workbook.createDataFormat().getFormat("dd/mm/yyyy"));
             String name = request.kind().equals("sales") ? "Vendas" : "Estoque";
-            var sheet = workbook.createSheet(name); sheet.setDisplayGridlines(false);
+            var sheet = workbook.createSheet(name);
             cell(sheet.createRow(0),0,"M.camposoffroad — " + name,title);
             cell(sheet.createRow(1),0,mode.equals("none") ? "Sem filtro de período" : (mode.equals("sale") ? "Data da venda: " : "Data de entrada: ") + start + " a " + end,base);
             cell(sheet.createRow(2),0,"Resultado = venda efetiva − compra − todas as despesas vinculadas. Estimativas não são lucro realizado.",base);
             cell(sheet.createRow(3),0,"Valores na data da exportação. Custos vinculados posteriores à venda atualizam o resultado; despesas gerais não estão incluídas.",base);
             cell(sheet.createRow(4),0,"Gerado em " + ZonedDateTime.now(ZoneId.of("America/Sao_Paulo")).toString() + " | Busca: " + query + " | Situação: " + text(request.status()),base);
             String[] columns = {"ID do veículo","Modelo","Placa","Ano","KM","Data de entrada","Data da venda","Compra (R$)","Despesas vinculadas (R$)","Custo total (R$)","Preço anunciado (R$)","Venda efetiva (R$)","Resultado por veículo (R$)","Margem realizada (%)","Resultado estimado (R$)","Margem estimada (%)","Situação no pátio","Tipo / canal","Cor","Chassi","Renavam","Pendência","Status MC","Status","Loja de compra","Situação do cálculo","Observação"};
-            var headings = sheet.createRow(6); headings.setHeightInPoints(32);
+            var headings = sheet.createRow(6); 
             for (int i=0;i<columns.length;i++) cell(headings,i,columns[i],header);
             var catalogs = new HashMap<String,Map<String,String>>();
             for (String module : List.of("pendencias","status_mc_options","status_options","purchase_store_options")) {
@@ -84,24 +84,22 @@ class VehicleWorkbook {
             int realized=0, incomplete=0, estimated=0, rowNumber=7;
             for (var car : selection) {
                 var f = (Map<String,Object>)car.get("financials");
-                var row = sheet.createRow(rowNumber++); row.setHeightInPoints(24);
+                var row = sheet.createRow(rowNumber++); 
                 Object[] values = {text(car.get("id")),car.get("model"),car.get("plate"),text(car.get("year")),car.get("km"),date(VehicleFinance.field(car,"purchaseDate","purchase_date")),date(f.get("saleDate")),f.get("purchase"),f.get("expenses"),f.get("totalCost"),f.get("advertisedPrice"),f.get("salePrice"),f.get("result"),percentage(f.get("margin")),f.get("estimatedResult"),percentage(f.get("estimatedMargin")),statusLabel(text(car.get("status"))),typeLabel(text(car.get("type"))),car.get("color"),text(car.get("chassis")),text(car.get("renavam")),label(car.get("documentStatus"),catalogs.get("pendencias"),"Sem pendência"),label(car.get("statusMc"),catalogs.get("status_mc_options"),"Não informado"),label(car.get("customStatus"),catalogs.get("status_options"),"Não informado"),label(car.get("purchaseStore"),catalogs.get("purchase_store_options"),"Não informado"),stateLabel(text(f.get("state"))),f.get("note")};
                 for (int i=0;i<values.length;i++) cell(row,i,values[i],i==5||i==6 ? dateStyle : i==13||i==15 ? percent : i>=7&&i<=14 ? money : base);
                 if ("realized".equals(f.get("state"))) { realized++; totalPurchase=totalPurchase.add((BigDecimal)f.get("purchase")); totalExpenses=totalExpenses.add((BigDecimal)f.get("expenses")); totalSale=totalSale.add((BigDecimal)f.get("salePrice")); totalResult=totalResult.add((BigDecimal)f.get("result")); }
                 else if ("incomplete".equals(f.get("state"))) incomplete++; else estimated++;
             }
-            for(int i=0;i<5;i++) { sheet.addMergedRegion(new CellRangeAddress(i,i,0,columns.length-1)); sheet.getRow(i).setHeightInPoints(i==0?28:22); }
             sheet.createFreezePane(2,7); sheet.setAutoFilter(new CellRangeAddress(6,Math.max(6,rowNumber-1),0,columns.length-1));
             for (int i=0;i<columns.length;i++) sheet.setColumnWidth(i,(i==1?38:i==26?65:i==19?24:i==21||i==24?28:i>=7&&i<=15?22:20)*256);
             sheet.setColumnWidth(2,14*256); sheet.setColumnWidth(3,14*256); sheet.setColumnWidth(4,12*256);
-            var summary = workbook.createSheet("Resumo"); summary.setDisplayGridlines(false); summary.setColumnWidth(0,70*256); summary.setColumnWidth(1,28*256);
+            var summary = workbook.createSheet("Resumo"); summary.setColumnWidth(0,70*256); summary.setColumnWidth(1,28*256);
             cell(summary.createRow(0),0,"M.camposoffroad — Resumo da exportação",title);
             Object[][] totals = {{"Veículos selecionados",selection.size()},{"Vendas com resultado calculável",realized},{"Veículos com estimativa (não realizada)",estimated},{"Veículos com dados inconsistentes / incompletos",incomplete},{"Subtotal de compras das vendas calculáveis",totalPurchase},{"Subtotal de despesas das vendas calculáveis",totalExpenses},{"Subtotal de vendas calculáveis",totalSale},{"Subtotal de resultado realizado calculável",totalResult},{"Margem consolidada das vendas calculáveis",percentage(VehicleFinance.margin(totalResult,totalSale))}};
             for(int i=0;i<totals.length;i++){var row=summary.createRow(i+2);cell(row,0,totals[i][0],base);cell(row,1,totals[i][1],i==8?percent:i>=4?money:base);}
             cell(summary.createRow(13),0,"Subtotal calculável: considera somente operações completas, sem somar estimativas ou tratar dados ausentes como zero.",base);
             cell(summary.createRow(14),0,"Margem consolidada = soma dos resultados calculáveis ÷ soma das vendas calculáveis.",base);
             cell(summary.createRow(15),0,"Custos atualizados na emissão; o arquivo é uma fotografia dos dados e não altera os registros do sistema.",base);
-            for(int i=13;i<=15;i++) { summary.addMergedRegion(new CellRangeAddress(i,i,0,1)); summary.getRow(i).getCell(0).getCellStyle(); var noteStyle=workbook.createCellStyle();noteStyle.cloneStyleFrom(base);noteStyle.setWrapText(true);summary.getRow(i).getCell(0).setCellStyle(noteStyle);summary.getRow(i).setHeightInPoints(34); }
             workbook.setActiveSheet(0); workbook.write(bytes); return bytes.toByteArray();
         }
     }
