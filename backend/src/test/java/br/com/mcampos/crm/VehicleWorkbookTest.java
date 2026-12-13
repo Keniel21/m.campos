@@ -38,11 +38,11 @@ class VehicleWorkbookTest {
         mvc.perform(post("/api/desktop/crm/reports/vehicles.xlsx").contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsBytes(request))).andExpect(status().isForbidden());
         byte[] bytes=mvc.perform(post("/api/desktop/crm/reports/vehicles.xlsx").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsBytes(request))).andExpect(status().isOk()).andExpect(content().contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).andReturn().getResponse().getContentAsByteArray();
         try(var book=new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
-            var row=book.getSheet("Vendas").getRow(7);assertEquals(CellType.STRING,row.getCell(0).getCellType());assertEquals(Long.toString(id),row.getCell(0).getStringCellValue());assertEquals("=1+1; \"Offroad\"",row.getCell(1).getStringCellValue());assertEquals("00001234567890123",row.getCell(19).getStringCellValue());
-            assertEquals(CellType.NUMERIC,row.getCell(12).getCellType());assertEquals(17000,row.getCell(12).getNumericCellValue());assertEquals(3000,row.getCell(8).getNumericCellValue());assertEquals(120000,row.getCell(11).getNumericCellValue());assertEquals(17000,book.getSheet("Resumo").getRow(9).getCell(1).getNumericCellValue());assertTrue(book.getSheet("Vendas").getPaneInformation().isFreezePane());assertTrue(book.getSheet("Vendas").getCTWorksheet().isSetAutoFilter());assertEquals(CellType.BLANK,row.getCell(14).getCellType());
+            var row=book.getSheet("Vendas").getRow(1);assertEquals(CellType.STRING,row.getCell(0).getCellType());assertEquals(Long.toString(id),row.getCell(0).getStringCellValue());assertEquals("=1+1; \"Offroad\"",row.getCell(1).getStringCellValue());assertEquals("00001234567890123",row.getCell(19).getStringCellValue());
+            assertEquals(CellType.NUMERIC,row.getCell(12).getCellType());assertEquals(17000,row.getCell(12).getNumericCellValue());assertEquals(3000,row.getCell(8).getNumericCellValue());assertEquals(120000,row.getCell(11).getNumericCellValue());assertEquals(17000,book.getSheet("Resumo").getRow(9).getCell(1).getNumericCellValue());assertNull(book.getSheet("Vendas").getPaneInformation());assertTrue(book.getSheet("Vendas").getCTWorksheet().isSetAutoFilter());assertEquals(CellType.BLANK,row.getCell(14).getCellType());
         }
         var snapshot=desktop.snapshot();var car=((List<Map<String,Object>>)snapshot.get("estoque")).getFirst();var finance=(Map<String,Object>)car.get("financials");assertEquals(new BigDecimal("17000.00"),finance.get("result"));assertEquals(before,records.findByModuleOrderByIdAsc("vendas").getFirst().getPayload());
-        expense(id,2000);try(var book=new XSSFWorkbook(new ByteArrayInputStream(reports.export(request)))){assertEquals(15000,book.getSheetAt(0).getRow(7).getCell(12).getNumericCellValue());}
+        expense(id,2000);try(var book=new XSSFWorkbook(new ByteArrayInputStream(reports.export(request)))){assertEquals(15000,book.getSheetAt(0).getRow(1).getCell(12).getNumericCellValue());}
     }
     @Test void inventoryKeepsEstimatesAndMissingResultsSeparateAndWeightsMarginsByRevenue() throws Exception {
         long first=car("Primeiro",100,200);sale(first,200);expense(first,20);
@@ -50,10 +50,42 @@ class VehicleWorkbookTest {
         long unsold=car("Disponível",50,100);long missing=car("Compra desconhecida",null,100);sale(missing,100);
         var request=new VehicleWorkbook.Request("inventory",List.of(""+first,""+second,""+unsold,""+missing),Map.of("mode","none"),"","todos");
         try(var book=new XSSFWorkbook(new ByteArrayInputStream(reports.export(request)))) {
-            assertEquals(280,book.getSheet("Resumo").getRow(9).getCell(1).getNumericCellValue());assertEquals(0.233333,book.getSheet("Resumo").getRow(10).getCell(1).getNumericCellValue(),0.000001);assertEquals(CellType.BLANK,book.getSheetAt(0).getRow(9).getCell(12).getCellType());assertEquals(50,book.getSheetAt(0).getRow(9).getCell(14).getNumericCellValue());assertEquals(CellType.BLANK,book.getSheetAt(0).getRow(10).getCell(12).getCellType());assertFalse(book.getSheetAt(0).getRow(10).getCell(26).getStringCellValue().isBlank());
+            assertEquals(280,book.getSheet("Resumo").getRow(9).getCell(1).getNumericCellValue());assertEquals(0.233333,book.getSheet("Resumo").getRow(10).getCell(1).getNumericCellValue(),0.000001);assertEquals(CellType.BLANK,book.getSheetAt(0).getRow(3).getCell(12).getCellType());assertEquals(50,book.getSheetAt(0).getRow(3).getCell(14).getNumericCellValue());assertEquals(CellType.BLANK,book.getSheetAt(0).getRow(4).getCell(12).getCellType());assertFalse(book.getSheetAt(0).getRow(4).getCell(26).getStringCellValue().isBlank());
         }
         desktop.delete("estoque",first);assertThrows(org.springframework.web.server.ResponseStatusException.class,()->reports.export(request));
         assertThrows(org.springframework.web.server.ResponseStatusException.class,()->reports.export(new VehicleWorkbook.Request("sales",List.of(""+second),Map.of("mode","none"),"","vendido")));
         assertThrows(org.springframework.web.server.ResponseStatusException.class,()->reports.export(new VehicleWorkbook.Request("sales",List.of(""+second),Map.of("mode","sale","start","2026-11-31","end","2026-12-01"),"","vendido")));
     }
+    @Test void buyerAndCompanyComeFromLinkedSaleWithoutGuessingOrFreezingColumns() throws Exception {
+        long id=car("Exportação",100,200);
+        desktop.save("company_cnpjs",null,Map.of("name","Empresa correta","cnpj","00.000.000/0001-00"));
+        desktop.save("company_cnpjs",null,Map.of("name","Padrão incorreto","cnpj","11.111.111/0001-11","isDefault",true));
+        desktop.save("vendas",null,Map.of("client","Comprador da venda","client_document","00123456789","seller_cnpj","00000000000100","carId",id,"sellPrice",200,"date","2026-11-01"));
+        var request=new VehicleWorkbook.Request("inventory",List.of(""+id),Map.of("mode","none"),"","todos");
+        try(var book=new XSSFWorkbook(new ByteArrayInputStream(reports.export(request)))) {
+            var sheet=book.getSheetAt(0);var row=sheet.getRow(1);
+            assertEquals("ID do veículo",sheet.getRow(0).getCell(0).getStringCellValue());
+            assertEquals("Lucro após despesas (R$)",sheet.getRow(0).getCell(12).getStringCellValue());
+            assertEquals("Comprador da venda",row.getCell(27).getStringCellValue());
+            assertEquals("00123456789",row.getCell(28).getStringCellValue());
+            assertEquals("Empresa correta",row.getCell(29).getStringCellValue());
+            assertEquals("00000000000100",row.getCell(30).getStringCellValue());
+            assertEquals(CellType.STRING,row.getCell(30).getCellType());
+            assertNull(sheet.getPaneInformation());assertEquals("A1:AE2",sheet.getCTWorksheet().getAutoFilter().getRef());
+            assertEquals(0,sheet.getNumMergedRegions());assertFalse(sheet.getRow(0).getCell(0).getCellStyle().getFont().getBold());
+        }
+        var sale=records.findByModuleOrderByIdAsc("vendas").getFirst();var payload=new LinkedHashMap<>(sale.getPayload());payload.remove("sellerCnpj");payload.remove("seller_cnpj");payload.remove("clientDocument");payload.remove("client_document");sale.setPayload(payload);sale=records.saveAndFlush(sale);
+        try(var book=new XSSFWorkbook(new ByteArrayInputStream(reports.export(request)))) {
+            var row=book.getSheetAt(0).getRow(1);for(int column:List.of(28,29,30))assertEquals("",row.getCell(column).getStringCellValue());
+        }
+        payload.put("sellerCnpj","99.999.999/0001-99");sale.setPayload(payload);sale=records.saveAndFlush(sale);
+        try(var book=new XSSFWorkbook(new ByteArrayInputStream(reports.export(request)))) {
+            var row=book.getSheetAt(0).getRow(1);assertEquals("",row.getCell(29).getStringCellValue());assertEquals("99.999.999/0001-99",row.getCell(30).getStringCellValue());
+        }
+        var duplicate=new CrmRecord("vendas",new LinkedHashMap<>(sale.getPayload()));duplicate.setVehicle(sale.getVehicle());records.saveAndFlush(duplicate);
+        try(var book=new XSSFWorkbook(new ByteArrayInputStream(reports.export(request)))) {
+            var row=book.getSheetAt(0).getRow(1);for(int column:List.of(27,28,29,30))assertEquals("",row.getCell(column).getStringCellValue());assertEquals(CellType.BLANK,row.getCell(12).getCellType());
+        }
+    }
+
 }

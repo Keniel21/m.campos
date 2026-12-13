@@ -60,19 +60,13 @@ class VehicleWorkbook {
             // Keep the workbook visually plain; formats below only identify numeric and date values.
             var base = workbook.getCellStyleAt(0);
             var header = base;
-            var title = base;
             var money = workbook.createCellStyle(); money.setDataFormat(workbook.createDataFormat().getFormat("0.00"));
             var percent = workbook.createCellStyle(); percent.setDataFormat(workbook.createDataFormat().getFormat("0.00%"));
             var dateStyle = workbook.createCellStyle(); dateStyle.setDataFormat(workbook.createDataFormat().getFormat("dd/mm/yyyy"));
             String name = request.kind().equals("sales") ? "Vendas" : "Estoque";
             var sheet = workbook.createSheet(name);
-            cell(sheet.createRow(0),0,"M.camposoffroad — " + name,title);
-            cell(sheet.createRow(1),0,mode.equals("none") ? "Sem filtro de período" : (mode.equals("sale") ? "Data da venda: " : "Data de entrada: ") + start + " a " + end,base);
-            cell(sheet.createRow(2),0,"Resultado = venda efetiva − compra − todas as despesas vinculadas. Estimativas não são lucro realizado.",base);
-            cell(sheet.createRow(3),0,"Valores na data da exportação. Custos vinculados posteriores à venda atualizam o resultado; despesas gerais não estão incluídas.",base);
-            cell(sheet.createRow(4),0,"Gerado em " + ZonedDateTime.now(ZoneId.of("America/Sao_Paulo")).toString() + " | Busca: " + query + " | Situação: " + text(request.status()),base);
-            String[] columns = {"ID do veículo","Modelo","Placa","Ano","KM","Data de entrada","Data da venda","Compra (R$)","Despesas vinculadas (R$)","Custo total (R$)","Preço anunciado (R$)","Venda efetiva (R$)","Resultado por veículo (R$)","Margem realizada (%)","Resultado estimado (R$)","Margem estimada (%)","Situação no pátio","Tipo / canal","Cor","Chassi","Renavam","Pendência","Status MC","Status","Loja de compra","Situação do cálculo","Observação"};
-            var headings = sheet.createRow(6); 
+            String[] columns = {"ID do veículo","Modelo","Placa","Ano","KM","Data de entrada","Data da venda","Compra (R$)","Despesas vinculadas (R$)","Custo total (R$)","Preço anunciado (R$)","Venda efetiva (R$)","Lucro após despesas (R$)","Margem realizada (%)","Resultado estimado (R$)","Margem estimada (%)","Situação no pátio","Tipo / canal","Cor","Chassi","Renavam","Pendência","Status MC","Status","Loja de compra","Situação do cálculo","Observação","Comprador","CPF/CNPJ do comprador","Empresa vendedora","CNPJ da empresa vendedora"};
+            var headings = sheet.createRow(0); 
             for (int i=0;i<columns.length;i++) cell(headings,i,columns[i],header);
             var catalogs = new HashMap<String,Map<String,String>>();
             for (String module : List.of("pendencias","status_mc_options","status_options","purchase_store_options")) {
@@ -80,21 +74,32 @@ class VehicleWorkbook {
                 for (var option : (List<Map<String,Object>>)snapshot.get(module)) values.put(text(option.get("code")),text(option.get("name")));
                 catalogs.put(module,values);
             }
+            var salesByCar = new HashMap<String,List<Map<String,Object>>>();
+            for (var sale : (List<Map<String,Object>>)snapshot.get("vendas")) {
+                String carId = text(VehicleFinance.field(sale,"carId","car_id"));
+                salesByCar.computeIfAbsent(carId,k -> new ArrayList<>()).add(sale);
+            }
+            var companies = (List<Map<String,Object>>)snapshot.get("company_cnpjs");
             BigDecimal totalPurchase = BigDecimal.ZERO, totalExpenses = BigDecimal.ZERO, totalSale = BigDecimal.ZERO, totalResult = BigDecimal.ZERO;
-            int realized=0, incomplete=0, estimated=0, rowNumber=7;
+            int realized=0, incomplete=0, estimated=0, rowNumber=1;
             for (var car : selection) {
                 var f = (Map<String,Object>)car.get("financials");
                 var row = sheet.createRow(rowNumber++); 
-                Object[] values = {text(car.get("id")),car.get("model"),car.get("plate"),text(car.get("year")),car.get("km"),date(VehicleFinance.field(car,"purchaseDate","purchase_date")),date(f.get("saleDate")),f.get("purchase"),f.get("expenses"),f.get("totalCost"),f.get("advertisedPrice"),f.get("salePrice"),f.get("result"),percentage(f.get("margin")),f.get("estimatedResult"),percentage(f.get("estimatedMargin")),statusLabel(text(car.get("status"))),typeLabel(text(car.get("type"))),car.get("color"),text(car.get("chassis")),text(car.get("renavam")),label(car.get("documentStatus"),catalogs.get("pendencias"),"Sem pendência"),label(car.get("statusMc"),catalogs.get("status_mc_options"),"Não informado"),label(car.get("customStatus"),catalogs.get("status_options"),"Não informado"),label(car.get("purchaseStore"),catalogs.get("purchase_store_options"),"Não informado"),stateLabel(text(f.get("state"))),f.get("note")};
+                // Read the actual linked sale, never a default company or a buyer matched by name.
+                var linkedSales = salesByCar.getOrDefault(text(car.get("id")),List.of());
+                Map<String,Object> sale = linkedSales.size() == 1 ? linkedSales.getFirst() : Map.of();
+                String sellerCnpj = text(VehicleFinance.field(sale,"sellerCnpj","seller_cnpj"));
+                String companyName = companyName(sellerCnpj,companies);
+                Object[] values = {text(car.get("id")),car.get("model"),car.get("plate"),text(car.get("year")),car.get("km"),date(VehicleFinance.field(car,"purchaseDate","purchase_date")),date(f.get("saleDate")),f.get("purchase"),f.get("expenses"),f.get("totalCost"),f.get("advertisedPrice"),f.get("salePrice"),f.get("result"),percentage(f.get("margin")),f.get("estimatedResult"),percentage(f.get("estimatedMargin")),statusLabel(text(car.get("status"))),typeLabel(text(car.get("type"))),car.get("color"),text(car.get("chassis")),text(car.get("renavam")),label(car.get("documentStatus"),catalogs.get("pendencias"),"Sem pendência"),label(car.get("statusMc"),catalogs.get("status_mc_options"),"Não informado"),label(car.get("customStatus"),catalogs.get("status_options"),"Não informado"),label(car.get("purchaseStore"),catalogs.get("purchase_store_options"),"Não informado"),stateLabel(text(f.get("state"))),f.get("note"),text(sale.get("client")),text(VehicleFinance.field(sale,"clientDocument","client_document")),companyName,sellerCnpj};
                 for (int i=0;i<values.length;i++) cell(row,i,values[i],i==5||i==6 ? dateStyle : i==13||i==15 ? percent : i>=7&&i<=14 ? money : base);
                 if ("realized".equals(f.get("state"))) { realized++; totalPurchase=totalPurchase.add((BigDecimal)f.get("purchase")); totalExpenses=totalExpenses.add((BigDecimal)f.get("expenses")); totalSale=totalSale.add((BigDecimal)f.get("salePrice")); totalResult=totalResult.add((BigDecimal)f.get("result")); }
                 else if ("incomplete".equals(f.get("state"))) incomplete++; else estimated++;
             }
-            sheet.createFreezePane(2,7); sheet.setAutoFilter(new CellRangeAddress(6,Math.max(6,rowNumber-1),0,columns.length-1));
-            for (int i=0;i<columns.length;i++) sheet.setColumnWidth(i,(i==1?38:i==26?65:i==19?24:i==21||i==24?28:i>=7&&i<=15?22:20)*256);
+            sheet.setAutoFilter(new CellRangeAddress(0,Math.max(0,rowNumber-1),0,columns.length-1));
+            for (int i=0;i<columns.length;i++) sheet.setColumnWidth(i,(i==1||i==27||i==29?38:i==26?65:i==19?24:i==21||i==24?28:i>=7&&i<=15?22:20)*256);
             sheet.setColumnWidth(2,14*256); sheet.setColumnWidth(3,14*256); sheet.setColumnWidth(4,12*256);
             var summary = workbook.createSheet("Resumo"); summary.setColumnWidth(0,70*256); summary.setColumnWidth(1,28*256);
-            cell(summary.createRow(0),0,"M.camposoffroad — Resumo da exportação",title);
+            cell(summary.createRow(0),0,"M.camposoffroad — Resumo da exportação",base);
             Object[][] totals = {{"Veículos selecionados",selection.size()},{"Vendas com resultado calculável",realized},{"Veículos com estimativa (não realizada)",estimated},{"Veículos com dados inconsistentes / incompletos",incomplete},{"Subtotal de compras das vendas calculáveis",totalPurchase},{"Subtotal de despesas das vendas calculáveis",totalExpenses},{"Subtotal de vendas calculáveis",totalSale},{"Subtotal de resultado realizado calculável",totalResult},{"Margem consolidada das vendas calculáveis",percentage(VehicleFinance.margin(totalResult,totalSale))}};
             for(int i=0;i<totals.length;i++){var row=summary.createRow(i+2);cell(row,0,totals[i][0],base);cell(row,1,totals[i][1],i==8?percent:i>=4?money:base);}
             cell(summary.createRow(13),0,"Subtotal calculável: considera somente operações completas, sem somar estimativas ou tratar dados ausentes como zero.",base);
@@ -102,6 +107,15 @@ class VehicleWorkbook {
             cell(summary.createRow(15),0,"Custos atualizados na emissão; o arquivo é uma fotografia dos dados e não altera os registros do sistema.",base);
             workbook.setActiveSheet(0); workbook.write(bytes); return bytes.toByteArray();
         }
+    }
+    private static String companyName(String cnpj, List<Map<String,Object>> companies) {
+        String key = cnpj.replaceAll("[^0-9]","");
+        if (key.isBlank()) return "";
+        var names = new LinkedHashSet<String>();
+        for (var company : companies) if (key.equals(text(company.get("cnpj")).replaceAll("[^0-9]",""))) {
+            String name = text(company.get("name")).trim(); if (!name.isBlank()) names.add(name);
+        }
+        return names.size() == 1 ? names.iterator().next() : "";
     }
     private static BigDecimal percentage(Object value) { return value instanceof BigDecimal n ? n.movePointLeft(2) : null; }
     private static String label(Object code, Map<String,String> catalog, String blank) { if(code==null||text(code).isBlank()||text(code).equals("none"))return blank;return catalog.getOrDefault(text(code),"Opção não localizada"); }
