@@ -38,6 +38,11 @@ test('network failure cannot silently export and a retry can recover',async()=>{
  const f=fixture();f.fail(true);assert.equal(await f.api.reviewBeforeSalesExport(['1']),false);assert.equal(f.nodes['registration-review-continue'].disabled,true);assert.match(f.nodes['registration-review-error'].textContent,/conexão/);
  f.fail(false);f.setReport({issues:[]});assert.equal(await f.api.reviewBeforeSalesExport(['1']),true);
 });
+test('filter changes cannot resurrect a healthy old report after a failed refresh',async()=>{
+ const f=fixture();f.setReport({issues:[]});f.nodes['open-registration-review'].onclick();await settle();assert.match(f.nodes['registration-review-summary'].textContent,/Nenhuma inconsistência/);
+ f.fail(true);await f.nodes['registration-review-refresh'].onclick();await settle();f.nodes['registration-review-severity'].value='warning';f.nodes['registration-review-severity'].onchange();
+ assert.equal(f.nodes['registration-review-summary'].textContent,'Conferência não concluída.');assert.equal(f.nodes['registration-review-continue'].disabled,true);assert.equal(f.nodes['registration-review-items'].children.length,0);
+});
 test('closing while a read is pending prevents a late response reopening the review',async()=>{
  const f=fixture({deferred:true});const pending=f.api.reviewBeforeSalesExport(['1']);await settle();f.nodes['registration-review-close'].onclick();f.release();assert.equal(await pending,false);assert.equal(f.nodes['registration-review'].hidden,true);
 });

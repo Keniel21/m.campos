@@ -87,7 +87,10 @@ function render() {
 }
 async function refresh() {
     const b = binding, request = ++b.request;
+    b.report = null;
     b.panel.hidden = false;
+    document.getElementById('registration-review-result').textContent = '';
+    document.getElementById('registration-review-scope').textContent = '';
     document.getElementById('registration-review-error').hidden = true;
     document.getElementById('registration-review-summary').textContent = 'Conferindo cadastros…';
     document.getElementById('registration-review-items').replaceChildren();
