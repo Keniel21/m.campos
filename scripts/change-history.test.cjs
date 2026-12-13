@@ -30,3 +30,8 @@ test('pagination uses cursor, failures show retry state and filters clear old re
 test('canonical aliases are not duplicated and zero is retained',()=>{
  const f=fixture();const rows=f.api.historyChanges({buy_price:{before:1,after:0},buyPrice:{before:1,after:0},clientDocument:{before:null,after:'00123'}});assert.equal(rows.length,2);assert.equal(rows[0].after,'0');assert.equal(rows[1].after,'00123');
 });
+test('changing a filter resets pagination instead of mixing records from different filters',async()=>{
+ const f=fixture();f.setReport({items:[],next:'51'});f.api.openChangeHistory(f.hosts['estoque-tab']);await settle();
+ const panel=f.hosts['estoque-tab'].children[0],select=panel.children[3].children[0].children[0];select.value='vendas';await select.onchange();await settle();
+ assert.match(f.requests[1],/module=vendas/);assert.ok(!f.requests[1].includes('before='));assert.equal(panel.children[5].children.length,0);
+});

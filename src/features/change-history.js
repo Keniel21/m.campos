@@ -50,6 +50,7 @@ export function initChangeHistory() {
     for(const [key,label] of Object.entries(modules)){const option=node('option',label);option.value=key;moduleInput.append(option);}
     start=node('input');start.type='date';end=node('input');end.type='date';
     for(const [name,input] of [['Cadastro',moduleInput],['De',start],['Até',end]]) {const label=node('label',name);input.className='form-control';label.append(input);filters.append(label);}
+    for(const input of [moduleInput,start,end]) input.onchange=()=>load();
     const refresh=node('button','Atualizar','btn btn-secondary');refresh.type='submit';filters.append(refresh);filters.onsubmit=e=>{e.preventDefault();load();};
     message=node('p');message.setAttribute('role','status');items=node('div',undefined,'change-history-items');more=node('button','Carregar mais','btn btn-secondary');more.type='button';more.hidden=true;more.onclick=()=>load(true);
     panel.append(heading,scope,note,filters,message,items,more);
