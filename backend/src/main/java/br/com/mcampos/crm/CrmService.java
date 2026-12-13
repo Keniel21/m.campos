@@ -14,7 +14,8 @@ public class CrmService {
     static final Set<String> MODULES = Set.of("estoque", "vendas", "clientes", "leads", "despesas", "agenda", "documentos", "company_cnpjs", "pendencias", "status_mc_options", "status_options", "purchase_store_options");
     static final Map<String,String> CATALOG_FIELDS = Map.of("pendencias", "documentStatus", "status_mc_options", "statusMc", "status_options", "customStatus", "purchase_store_options", "purchaseStore");
     private final RecordRepository records;
-    public CrmService(RecordRepository records) { this.records = records; }
+    private final ChangeActor actor;
+    public CrmService(RecordRepository records, ChangeActor actor) { this.records = records; this.actor = actor; }
 
     void module(String module) {
         if (!MODULES.contains(module)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cadastro não encontrado.");
@@ -40,6 +41,7 @@ public class CrmService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Registro não encontrado."));
     }
     public Map<String, Object> save(String module, String id, Map<String, Object> input) {
+        actor.bind();
         module(module);
         var record = id == null ? new CrmRecord(module, Map.of()) : get(module, id);
         var previousVehicle = record.getVehicle();
@@ -105,6 +107,7 @@ public class CrmService {
         return view(record);
     }
     public void delete(String module, String id) {
+        actor.bind();
         var record = get(module, id);
         if (CATALOG_FIELDS.containsKey(module) && records.findByModuleOrderByIdAsc("estoque").stream().anyMatch(car ->
             Objects.equals(record.getPayload().get("code"), car.getPayload().get(CATALOG_FIELDS.get(module)))))
@@ -134,6 +137,7 @@ public class CrmService {
         }
     }
     public void restoreVehicle(String id) {
+        actor.bind();
         var record = get("estoque", id);
         var payload = new LinkedHashMap<>(record.getPayload());
         payload.remove("trashedAt");

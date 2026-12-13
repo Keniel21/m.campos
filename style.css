@@ -8377,6 +8377,20 @@ body.dark-mode .emerald-glow-card {
 .finance-calculation-note { color:var(--text-muted); font-size:12px; line-height:1.5; margin:10px 0; }
 /* Registration checks stay inside the stock view, without a new navigation area. */
 #estoque-tab > .table-controls{flex-wrap:wrap}
+
+.change-history{background:var(--panel-bg,#fff);border:1px solid var(--border-subtle,#dfe6ef);border-radius:16px;padding:20px;margin:12px 0 20px;color:var(--text-main,#1e293b)}
+.change-history[hidden]{display:none}
+.change-history-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.change-history h3,.change-history p{margin:0 0 8px}
+.change-history small{color:var(--text-muted,#64748b)}
+.change-history-filters{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:16px 0}
+.change-history-filters label{display:grid;gap:5px;font-size:12px;min-width:140px}
+.change-history-items{max-height:480px;overflow:auto;overscroll-behavior:contain}
+.change-history-item{border-top:1px solid var(--border-subtle,#dfe6ef);padding:14px 0;overflow-wrap:anywhere;font-size:13px}
+.change-history-item p{margin:6px 0}.change-history-item details{margin-top:10px}.change-history-item summary{cursor:pointer;color:var(--text-muted,#64748b)}
+.change-history-item dl{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,3fr);gap:8px;margin:12px 0}.change-history-item dd{margin:0;white-space:pre-wrap}
+.change-history-open{margin:6px 0}
+@media(max-width:700px){.change-history{padding:14px}.change-history-item dl{grid-template-columns:1fr}.change-history-filters label{flex:1}}
 .registration-review[hidden],.registration-review [hidden]{display:none!important}
 .registration-review{background:var(--panel-bg,#fff);border:1px solid var(--border-subtle,#dce3ec);border-radius:16px;padding:20px;margin:12px 0 20px;scroll-margin-top:18px;color:var(--text-primary)}
 .registration-review-heading,.registration-review-heading>div,.registration-review-filters,.registration-review-row-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}

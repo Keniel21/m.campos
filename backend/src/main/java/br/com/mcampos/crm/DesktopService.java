@@ -9,7 +9,8 @@ public class DesktopService {
     private final RecordRepository records;
     private final DocumentStorage storage;
     private final FinancialSnapshot financials;
-    public DesktopService(CrmService service, RecordRepository records, DocumentStorage storage, FinancialSnapshot financials) { this.service = service; this.records = records; this.storage = storage; this.financials = financials; }
+    private final ChangeActor actor;
+    public DesktopService(CrmService service, RecordRepository records, DocumentStorage storage, FinancialSnapshot financials, ChangeActor actor) { this.service = service; this.records = records; this.storage = storage; this.financials = financials; this.actor = actor; }
     static long alias(CrmRecord record) {
         var actual = (CrmRecord) org.hibernate.Hibernate.unproxy(record);
         try {
@@ -99,6 +100,7 @@ public class DesktopService {
     public void restoreVehicle(long id) { service.restoreVehicle(resolve("estoque", id).getId()); }
     public void delete(String module, long id) { service.delete(module, resolve(module,id).getId()); }
     public Map<String,Object> linkLocalCopy(long id, Map<String,Object> input) {
+        actor.bind();
         var record = resolve("documentos",id);
         record = records.findOneById(record.getId()).orElseThrow();
         var payload = new LinkedHashMap<>(record.getPayload());

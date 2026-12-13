@@ -3,6 +3,7 @@
 // ==========================================================================
 
 import { state, initGlobalBindings } from './src/services/state.js';
+import { initChangeHistory } from './src/features/change-history.js';
 
 // Initialize global bindings for index.html / legacy global scope compatibility
 initGlobalBindings();
@@ -379,6 +380,7 @@ window.filterUsuariosTable = filterUsuariosTable;
 
 // DOM Initialization Sequence
 document.addEventListener("DOMContentLoaded", async () => {
+    initChangeHistory();
     initSupabase();
     await checkActiveSession();
     const readyLoginButton = document.querySelector('#form-login button[type="submit"]');
