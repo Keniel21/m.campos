@@ -8376,6 +8376,7 @@ body.dark-mode .emerald-glow-card {
 .stock-export-options button:disabled { opacity:.5; cursor:wait; }
 .finance-calculation-note { color:var(--text-muted); font-size:12px; line-height:1.5; margin:10px 0; }
 /* Registration checks stay inside the stock view, without a new navigation area. */
+#estoque-tab > .table-controls{flex-wrap:wrap}
 .registration-review[hidden],.registration-review [hidden]{display:none!important}
 .registration-review{background:var(--panel-bg,#fff);border:1px solid var(--border-subtle,#dce3ec);border-radius:16px;padding:20px;margin:12px 0 20px;scroll-margin-top:18px;color:var(--text-primary)}
 .registration-review-heading,.registration-review-heading>div,.registration-review-filters,.registration-review-row-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}

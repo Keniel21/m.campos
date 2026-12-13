@@ -44,10 +44,15 @@ class VehicleWorkbookTest {
     @Test void registrationReviewDoesNotMistakeImportedJsonForAnActualDatabaseLink() throws Exception {
         long id=car("Vínculo real",100,200);
         var orphan=new CrmRecord("despesas",Map.of("desc","Importada","date","2026-11-01","val",10,"carId",id));
-        records.saveAndFlush(orphan);
+        orphan=records.saveAndFlush(orphan);
         mvc.perform(get("/api/desktop/crm/review")).andExpect(status().isOk())
             .andExpect(jsonPath("$.issues[?(@.code == 'expense.vehicle')]").isNotEmpty());
         assertNull(records.findById(orphan.getId()).orElseThrow().getVehicle());
+        // Only the operator's explicit correction removes the obsolete JSON reference.
+        desktop.save("despesas",DesktopService.alias(orphan),Collections.singletonMap("car_id",null));
+        mvc.perform(get("/api/desktop/crm/review")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.issues[?(@.code == 'expense.vehicle')]").isEmpty());
+        var corrected=records.findById(orphan.getId()).orElseThrow();assertNull(corrected.getPayload().get("carId"));assertNull(corrected.getPayload().get("car_id"));
     }
     @Test @SuppressWarnings("unchecked") void xlsxUsesTextIdentifiersTypedMoneyAndSameBackendResultsWithoutWritingOnRead() throws Exception {
         long id=car("=1+1; \"Offroad\"",100000,150000);sale(id,120000);expense(id,3000);

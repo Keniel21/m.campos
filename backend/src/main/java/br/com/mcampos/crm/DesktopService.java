@@ -68,6 +68,10 @@ public class DesktopService {
         Map.of("purchase_date","purchaseDate", "document_status","documentStatus", "fipe_code","fipeCode", "fipe_price","fipePrice")
             .forEach((from,to) -> { if (body.containsKey(from)) body.put(to, body.get(from)); });
         Object carId = body.containsKey("carId") ? body.get("carId") : body.get("car_id");
+        if (module.equals("despesas") && (body.containsKey("carId") || body.containsKey("car_id")) && (carId == null || carId.toString().isBlank())) {
+            // An explicit choice of General must clear both imported aliases too.
+            body.put("carId",null); body.put("car_id",null);
+        }
         if (carId != null && !carId.toString().isBlank()) {
             String uuid = resolve("estoque", Long.parseLong(carId.toString())).getId();
             body.put("carId", uuid); body.put("car_id", uuid);
