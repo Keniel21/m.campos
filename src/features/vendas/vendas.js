@@ -467,6 +467,8 @@ export function downloadCSV(data, headers, fileName) {
     }
 }
 
+import { reviewBeforeSalesExport } from '../estoque/registration-review.js';
+
 let exportingVehicles = false;
 export async function exportEstoqueToExcel(kind = 'inventory') {
     if (exportingVehicles) return;
@@ -480,6 +482,12 @@ export async function exportEstoqueToExcel(kind = 'inventory') {
     exportingVehicles = true;
     document.querySelectorAll('[data-vehicle-export]').forEach(button => button.disabled = true);
     try {
+        if (kind === 'sales') {
+            if (!await reviewBeforeSalesExport(vehicleIds)) return;
+            window.renderEstoque?.();
+            if (JSON.stringify(window.getFilteredStockIds?.() || []) !== JSON.stringify(vehicleIds) || JSON.stringify(readStockPeriod()) !== JSON.stringify(period))
+                throw new Error('Os filtros mudaram durante a conferência. Gere a exportação novamente.');
+        }
         const response = await fetch('/api/crm/reports/vehicles.xlsx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, vehicleIds, period, query: window.getInventorySearchQuery?.() || '', status: document.getElementById('filter-estoque-status')?.value || 'todos' }) });
         if (!response.ok) throw new Error('Não foi possível gerar a planilha. Atualize a página e tente novamente.');
         const url = URL.createObjectURL(await response.blob());

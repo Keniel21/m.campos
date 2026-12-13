@@ -3,6 +3,7 @@
 // ==========================================================================
 
 import { bindVehicleTrash } from './vehicle-trash.js';
+import { bindRegistrationReview } from './registration-review.js';
 import { bindVehicleDeletion } from './vehicle-delete.js';
 import { createUserSearch } from './user-search.js';
 import { bindStockPeriod, readStockPeriod, showStockPeriodResult } from './stock-period.js';
@@ -257,6 +258,7 @@ function inventoryCell(car, column) {
 
 // Both inventory views include available and sold vehicles, according to the filter.
 export function renderEstoqueTable(searchQuery = inventorySearch()?.value() || '') {
+    bindRegistrationReview();
     bindStockPeriod(renderEstoque, () => state.serverDate);
     bindVehicleTrash(() => state.estoque || [], async id => {
         await fetch(`/api/crm/estoque/${encodeURIComponent(id)}/restore`, { method: 'POST' });

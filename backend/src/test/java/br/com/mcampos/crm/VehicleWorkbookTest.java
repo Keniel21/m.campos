@@ -30,6 +30,25 @@ class VehicleWorkbookTest {
     long car(String model,Object buy,Object sell) {var data=new LinkedHashMap<String,Object>();data.put("model",model);data.put("status","disponivel");if(buy!=null)data.put("buyPrice",buy);data.put("sellPrice",sell);data.put("year","2024/2025");data.put("chassis","00001234567890123");data.put("plate","ABC1D23");return ((Number)desktop.save("estoque",null,data).get("id")).longValue();}
     void sale(long id,Object value) {desktop.save("vendas",null,Map.of("client","Teste","carId",id,"sellPrice",value,"date","2026-11-01"));}
     void expense(long id,Object value) {desktop.save("despesas",null,Map.of("desc","Revisão","carId",id,"val",value,"date","2026-12-01"));}
+    @Test void registrationReviewReadsWithoutWritesAndReflectsCorrectionsAndTrash() throws Exception {
+        long id=car("Conferir",100,200);
+        String before=mapper.writeValueAsString(desktop.snapshot());
+        mvc.perform(get("/api/desktop/crm/review")).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
+            .andExpect(jsonPath("$.checkedVehicles").value(1)).andExpect(jsonPath("$.issues[0].code").value("vehicle.purchaseDate"));
+        assertEquals(before,mapper.writeValueAsString(desktop.snapshot()));
+        desktop.save("estoque",id,Map.of("purchaseDate","2026-11-01"));
+        mvc.perform(get("/api/desktop/crm/review")).andExpect(status().isOk()).andExpect(jsonPath("$.issues").isEmpty());
+        desktop.delete("estoque",id);
+        mvc.perform(get("/api/desktop/crm/review")).andExpect(status().isOk()).andExpect(jsonPath("$.checkedVehicles").value(0)).andExpect(jsonPath("$.issues").isEmpty());
+    }
+    @Test void registrationReviewDoesNotMistakeImportedJsonForAnActualDatabaseLink() throws Exception {
+        long id=car("Vínculo real",100,200);
+        var orphan=new CrmRecord("despesas",Map.of("desc","Importada","date","2026-11-01","val",10,"carId",id));
+        records.saveAndFlush(orphan);
+        mvc.perform(get("/api/desktop/crm/review")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.issues[?(@.code == 'expense.vehicle')]").isNotEmpty());
+        assertNull(records.findById(orphan.getId()).orElseThrow().getVehicle());
+    }
     @Test @SuppressWarnings("unchecked") void xlsxUsesTextIdentifiersTypedMoneyAndSameBackendResultsWithoutWritingOnRead() throws Exception {
         long id=car("=1+1; \"Offroad\"",100000,150000);sale(id,120000);expense(id,3000);
         var raw=records.findByModuleOrderByIdAsc("vendas").getFirst();var payload=new LinkedHashMap<>(raw.getPayload());payload.put("profit",999999);raw.setPayload(payload);records.saveAndFlush(raw);

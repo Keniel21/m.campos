@@ -210,6 +210,7 @@
                 </label>
                 <span id="estoque-filter-count" aria-live="polite"></span>
                 <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-secondary" id="open-registration-review">Conferir cadastros</button>
                     <button type="button" class="btn btn-secondary" id="open-vehicle-trash">Lixeira</button>
                     <div class="view-toggle" style="margin-right: 8px;">
                         <button class="view-toggle-btn active" id="toggle-estoque-lista"
@@ -251,6 +252,29 @@
                 <button type="button" id="stock-period-clear" class="btn btn-secondary" hidden>Limpar período</button>
                 <p id="stock-period-note" role="status" aria-live="polite" hidden></p>
             </div>
+            <section id="registration-review" class="registration-review" aria-labelledby="registration-review-title" hidden>
+                <div class="registration-review-heading">
+                    <h3 id="registration-review-title">Conferência de cadastros</h3>
+                    <div><button type="button" class="btn btn-secondary" id="registration-review-refresh">Atualizar conferência</button>
+                    <button type="button" class="btn btn-secondary" id="registration-review-close">Fechar</button></div>
+                </div>
+                <p id="registration-review-summary" role="status" aria-live="polite"></p>
+                <p id="registration-review-scope" class="registration-review-note"></p>
+                <p class="registration-review-note">A conferência não altera cadastros. Os avisos não impedem consultar o estoque; confirme as informações antes de corrigir.</p>
+                <div class="registration-review-filters">
+                    <label for="registration-review-severity">Mostrar<select id="registration-review-severity" class="form-control"><option value="">Todos</option><option value="error">Erros de cadastro ou vínculo</option><option value="warning">Avisos</option></select></label>
+                    <label for="registration-review-module">Cadastro<select id="registration-review-module" class="form-control"><option value="">Todos</option><option value="estoque">Veículos</option><option value="vendas">Vendas</option><option value="despesas">Despesas</option></select></label>
+                </div>
+                <p id="registration-review-error" role="alert" hidden></p>
+                <p id="registration-review-result" class="registration-review-note"></p>
+                <ul id="registration-review-items" class="registration-review-items"></ul>
+                <button type="button" class="btn btn-secondary" id="registration-review-more" hidden>Mostrar mais</button>
+                <div id="registration-review-export-actions" class="registration-review-export-actions" hidden>
+                    <p>Há dados pendentes na seleção. A planilha não preencherá dados ausentes nem calculará resultados incompletos por suposição.</p>
+                    <button type="button" class="btn btn-secondary" id="registration-review-cancel">Revisar antes de exportar</button>
+                    <button type="button" class="btn btn-secondary" id="registration-review-continue">Exportar com pendências</button>
+                </div>
+            </section>
             <div class="stock-column-filter-summary"><button type="button" id="clear-stock-column-filters" hidden>Limpar filtros de coluna</button></div>
             <div class="estoque-modern-container" id="estoque-list-view">
                 <div class="estoque-modern-header">
