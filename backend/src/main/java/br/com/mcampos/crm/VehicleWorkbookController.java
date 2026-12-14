@@ -11,6 +11,10 @@ import org.springframework.web.bind.annotation.*;
 class VehicleWorkbookController {
     private final VehicleWorkbook reports;
     VehicleWorkbookController(VehicleWorkbook reports) { this.reports = reports; }
+    @PostMapping("/vehicles/preview")
+    ResponseEntity<VehicleWorkbook.Preview> preview(@RequestBody VehicleWorkbook.Request body) throws IOException {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(reports.preview(body));
+    }
     @PostMapping("/vehicles.xlsx")
     ResponseEntity<byte[]> export(@RequestBody VehicleWorkbook.Request body) throws IOException {
         byte[] bytes = reports.export(body);

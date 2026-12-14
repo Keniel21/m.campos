@@ -24,6 +24,7 @@ class WebIntegrationTest {
         mvc.perform(post("/api/web/login").param("email","admin@example.com").param("password","long-test-password")).andExpect(status().isForbidden());
         mvc.perform(post("/api/web/login").with(csrf()).header("Origin","https://attacker.example").param("email","admin@example.com").param("password","long-test-password")).andExpect(status().isForbidden());
         mvc.perform(get("/index.html")).andExpect(status().isOk());
+        mvc.perform(post("/api/desktop/crm/reports/vehicles/preview").with(csrf()).contentType("application/json").content("{\"kind\":\"sales\"}")).andExpect(status().isUnauthorized());
         mvc.perform(get("/.env.neon.online.storage")).andExpect(status().isUnauthorized());
     }
     @Test void loginProtectsWritesAndLogoutInvalidatesTheSession() throws Exception {

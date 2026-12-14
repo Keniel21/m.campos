@@ -4,6 +4,7 @@
 
 import { state, initGlobalBindings } from './src/services/state.js';
 import { initChangeHistory } from './src/features/change-history.js';
+import { initReportBuilder } from './src/features/financeiro/report-builder.js';
 
 // Initialize global bindings for index.html / legacy global scope compatibility
 initGlobalBindings();
@@ -381,6 +382,7 @@ window.filterUsuariosTable = filterUsuariosTable;
 // DOM Initialization Sequence
 document.addEventListener("DOMContentLoaded", async () => {
     initChangeHistory();
+    initReportBuilder();
     initSupabase();
     await checkActiveSession();
     const readyLoginButton = document.querySelector('#form-login button[type="submit"]');

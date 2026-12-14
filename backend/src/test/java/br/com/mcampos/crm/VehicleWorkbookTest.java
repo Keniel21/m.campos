@@ -68,6 +68,41 @@ class VehicleWorkbookTest {
         var snapshot=desktop.snapshot();var car=((List<Map<String,Object>>)snapshot.get("estoque")).getFirst();var finance=(Map<String,Object>)car.get("financials");assertEquals(new BigDecimal("17000.00"),finance.get("result"));assertEquals(before,records.findByModuleOrderByIdAsc("vendas").getFirst().getPayload());
         expense(id,2000);try(var book=new XSSFWorkbook(new ByteArrayInputStream(reports.export(request)))){assertEquals(15000,book.getSheetAt(0).getRow(1).getCell(12).getNumericCellValue());}
     }
+    @Test void previewAndSelectedWorkbookShareValuesOrderAndStaleDataProtection() throws Exception {
+        long id=car("<script>Veículo</script>",100000,150000);sale(id,120000);expense(id,3000);
+        var period=Map.of("mode","sale","start","2026-11-01","end","2026-11-30");
+        var request=new VehicleWorkbook.Request("sales",null,period,"","vendido");
+        String before=mapper.writeValueAsString(desktop.snapshot());
+        mvc.perform(post("/api/desktop/crm/reports/vehicles/preview").contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsBytes(request))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/desktop/crm/reports/vehicles/preview").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsBytes(request))).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store")).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.rows[0][12]").value(17000));
+        var preview=reports.preview(request);assertEquals(List.of(""+id),preview.vehicleIds());
+        var custom=new VehicleWorkbook.Request("sales",preview.vehicleIds(),period,"","vendido",List.of("profit","model","chassis"),preview.hash());
+        try(var book=new XSSFWorkbook(new ByteArrayInputStream(reports.export(custom)))) {
+            assertEquals(1,book.getNumberOfSheets());var sheet=book.getSheetAt(0);
+            assertEquals(3,sheet.getRow(0).getLastCellNum());assertEquals("Lucro após despesas (R$)",sheet.getRow(0).getCell(0).getStringCellValue());
+            assertEquals(17000,sheet.getRow(1).getCell(0).getNumericCellValue());assertEquals("<script>Veículo</script>",sheet.getRow(1).getCell(1).getStringCellValue());assertEquals("00001234567890123",sheet.getRow(1).getCell(2).getStringCellValue());
+            assertNull(sheet.getPaneInformation());assertFalse(sheet.getRow(0).getCell(0).getCellStyle().getFont().getBold());
+        }
+        assertEquals(before,mapper.writeValueAsString(desktop.snapshot()));
+        expense(id,2000);var stale=assertThrows(org.springframework.web.server.ResponseStatusException.class,()->reports.export(custom));assertEquals(409,stale.getStatusCode().value());
+        for(var columns:List.of(List.<String>of(),List.of("profit","profit"),List.of("password")))assertThrows(org.springframework.web.server.ResponseStatusException.class,()->reports.export(new VehicleWorkbook.Request("sales",preview.vehicleIds(),period,"","vendido",columns,null)));
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,()->reports.preview(new VehicleWorkbook.Request("sales",null,Map.of("mode","sale","start","2026-11-31","end","2026-12-01"),"","vendido")));
+        var empty=reports.preview(new VehicleWorkbook.Request("sales",null,Map.of("mode","sale","start","2027-01-01","end","2027-01-31"),"","vendido"));assertEquals(0,empty.total());assertTrue(empty.rows().isEmpty());
+    }
+    @Test void previewLimitsVisibleRowsButExportsTheEntireSelection() throws Exception {
+        var service=org.mockito.Mockito.mock(DesktopService.class);
+        var cars=new ArrayList<Map<String,Object>>();
+        for(int i=0;i<105;i++)cars.add(Map.of("id",""+i,"model","Modelo "+i,"status","vendido","financials",Map.of("saleDate","2026-11-01","state","incomplete")));
+        var snapshot=new HashMap<String,Object>();snapshot.put("estoque",cars);
+        for(String module:List.of("pendencias","status_mc_options","status_options","purchase_store_options","vendas","company_cnpjs"))snapshot.put(module,List.of());
+        org.mockito.Mockito.when(service.snapshot()).thenReturn(snapshot);
+        var builder=new VehicleWorkbook(service);var period=Map.of("mode","sale","start","2026-11-01","end","2026-11-30");
+        var preview=builder.preview(new VehicleWorkbook.Request("sales",null,period,"","vendido"));
+        assertEquals(100,preview.rows().size());assertEquals(105,preview.total());assertEquals(105,preview.vehicleIds().size());
+        try(var book=new XSSFWorkbook(new ByteArrayInputStream(builder.export(new VehicleWorkbook.Request("sales",preview.vehicleIds(),period,"","vendido",List.of("id","model"),preview.hash()))))) {
+            assertEquals(106,book.getSheetAt(0).getPhysicalNumberOfRows());
+        }
+    }
     @Test void inventoryKeepsEstimatesAndMissingResultsSeparateAndWeightsMarginsByRevenue() throws Exception {
         long first=car("Primeiro",100,200);sale(first,200);expense(first,20);
         long second=car("Segundo",800,1000);sale(second,1000);
