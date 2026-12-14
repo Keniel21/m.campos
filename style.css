@@ -8448,3 +8448,6 @@ aside.sidebar.collapsed:not(.hover-expanded) .sidebar-submenu { display:none; }
 .report-table-scroll { scrollbar-width:auto; scrollbar-color:var(--text-muted) var(--bg-primary); }
 .report-table-scroll::-webkit-scrollbar { width:12px; height:14px; }
 .report-table-scroll::-webkit-scrollbar-thumb { background:var(--text-muted); border:3px solid var(--card-bg); border-radius:8px; }
+
+.sidebar-menu > .menu-item > a .submenu-caret { width:14px; height:14px; margin-left:auto; flex-shrink:0; transform:rotate(-90deg); }
+.sidebar-menu > .menu-item > a[aria-expanded="true"] .submenu-caret { transform:rotate(0); }

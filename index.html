@@ -39,9 +39,10 @@
         <ul class="sidebar-menu">
             <span class="menu-category">Navegação</span>
             <li class="menu-item active" data-tab="estoque">
-                <a onclick="switchTab('estoque')" aria-expanded="true" aria-controls="stock-submenu">
+                <a href="#estoque" onclick="switchTab('estoque'); return false;" aria-expanded="true" aria-controls="stock-submenu">
                     <i data-lucide="package"></i>
                     <span>Estoque</span>
+                <i data-lucide="chevron-down" class="submenu-caret" aria-hidden="true"></i>
                 </a>
                 <ul class="sidebar-submenu" id="stock-submenu" aria-label="Opções do Estoque">
                     <li class="menu-item" data-tab="estoque-historico"><a href="#estoque-historico" onclick="switchTab('estoque-historico'); return false;"><i data-lucide="history"></i><span>Histórico de alterações</span></a></li>
@@ -56,9 +57,10 @@
 
             <span class="menu-category">Financeiro</span>
             <li class="menu-item" data-tab="financeiro">
-                <a onclick="switchTab('financeiro')" aria-expanded="false" aria-controls="finance-submenu">
+                <a href="#financeiro" onclick="switchTab('financeiro'); return false;" aria-expanded="false" aria-controls="finance-submenu">
                     <i data-lucide="wallet"></i>
                     <span>Financeiro</span>
+                <i data-lucide="chevron-down" class="submenu-caret" aria-hidden="true"></i>
                 </a>
                 <ul class="sidebar-submenu" id="finance-submenu" aria-label="Opções do Financeiro">
                     <li class="menu-item" data-tab="financeiro-relatorios"><a href="#financeiro-relatorios" onclick="switchTab('financeiro-relatorios'); return false;"><i data-lucide="table-2"></i><span>Relatório para contadora</span></a></li>
