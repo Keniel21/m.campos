@@ -35,7 +35,16 @@ class PaymentLedger {
     }
     public void accountActive(String raw,boolean active){actor.bind();if(jdbc.update("update finance_accounts set active=? where id=?",active,id(raw))==0)throw CrmService.bad("Conta não encontrada.");}
     public List<String> create(TitleRequest req){actor.bind();jdbc.execute("select pg_advisory_xact_lock(1296253262)");start();UUID group=id(req.requestKey());
-        if(jdbc.queryForObject("select count(*) from finance_titles where group_id=?",Long.class,group)>0)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Essa solicitação já foi processada. Atualize a lista para consultar as parcelas.");
+        var existing=jdbc.queryForList("select * from finance_titles where group_id=? order by installment_number",group);
+        if(!existing.isEmpty()){
+            String requestedSource=req.sourceModule()==null||req.sourceModule().isBlank()?null:req.sourceModule();
+            String requestedSourceId=requestedSource==null?null:req.sourceId()==null?"missing":desktop.resolve(requestedSource,req.sourceId()).getId();
+            String requestedVehicle=req.vehicleId()==null?null:desktop.resolve("estoque",req.vehicleId()).getId();
+            boolean same=req.amount()!=null&&req.dueDates()!=null&&req.dueDates().size()==existing.size()&&req.amount().compareTo(existing.stream().map(r->(BigDecimal)r.get("amount")).reduce(BigDecimal.ZERO,BigDecimal::add))==0;
+            for(int i=0;same&&i<existing.size();i++){var row=existing.get(i);same=Objects.equals(req.direction(),row.get("direction"))&&Objects.toString(req.description(),"").trim().equals(row.get("description"))&&Objects.toString(req.counterparty(),"").trim().equals(row.get("counterparty"))&&Objects.equals(req.dueDates().get(i),row.get("due_date").toString())&&Objects.equals(requestedSource,row.get("source_module"))&&Objects.equals(requestedSourceId,row.get("source_id"))&&(requestedVehicle==null&&requestedSource!=null||Objects.equals(requestedVehicle,row.get("vehicle_id")));}
+            if(!same)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Essa solicitação já foi usada para outras parcelas. Atualize a página antes de cadastrar outra conta.");
+            return existing.stream().map(r->r.get("id").toString()).toList();
+        }
         if(!Set.of("payable","receivable").contains(Objects.toString(req.direction(),"")))throw CrmService.bad("Selecione pagar ou receber.");
         String description=text(req.description(),200,"a descrição"),counterparty=text(req.counterparty(),200,"o pagador ou favorecido");
         BigDecimal total=money(req.amount(),false);if(req.dueDates()==null||req.dueDates().isEmpty()||req.dueDates().size()>120)throw CrmService.bad("Informe de 1 a 120 vencimentos.");

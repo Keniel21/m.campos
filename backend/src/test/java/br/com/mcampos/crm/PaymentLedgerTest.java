@@ -34,7 +34,8 @@ class PaymentLedgerTest {
  }
  @Test void installmentsPreserveCentsAndDoubleSubmitCannotDuplicate(){setup();var request=req("receivable","100",List.of(day,day,day));var ids=ledger.create(request);assertEquals(3,ids.size());
   assertEquals(List.of(new BigDecimal("33.33"),new BigDecimal("33.33"),new BigDecimal("33.34")),jdbc.queryForList("select amount from finance_titles where group_id=? order by installment_number",BigDecimal.class,UUID.fromString(request.requestKey())));
-  assertThrows(org.springframework.web.server.ResponseStatusException.class,()->ledger.create(request));assertEquals(3,jdbc.queryForObject("select count(*) from finance_titles",Integer.class));
+  assertEquals(ids,ledger.create(request));assertEquals(3,jdbc.queryForObject("select count(*) from finance_titles",Integer.class));
+  assertThrows(org.springframework.web.server.ResponseStatusException.class,()->ledger.create(new PaymentLedger.TitleRequest("receivable","Outro título","Pessoa teste",new BigDecimal("100"),List.of(day,day,day),null,null,null,request.requestKey())));
  }
  @Test void partialPaymentsOverpaymentIdempotenceAndReversalUseActualCash(){setup();String account=account(),title=title("receivable","100");var request=payment(account,"40");String first=ledger.settle(title,request);assertEquals(first,ledger.settle(title,request));assertEquals(new BigDecimal("90.00"),balance(account));assertEquals(new BigDecimal("40.00"),ledger.paid(UUID.fromString(title)));
   assertThrows(org.springframework.web.server.ResponseStatusException.class,()->ledger.settle(title,payment(account,"61")));
