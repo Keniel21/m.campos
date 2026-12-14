@@ -4,6 +4,7 @@
 
 import { state, initGlobalBindings } from './src/services/state.js';
 import { initChangeHistory } from './src/features/change-history.js';
+import { initPaymentLedger } from './src/features/financeiro/payment-ledger.js';
 
 // Initialize global bindings for index.html / legacy global scope compatibility
 initGlobalBindings();
@@ -380,6 +381,7 @@ window.filterUsuariosTable = filterUsuariosTable;
 
 // DOM Initialization Sequence
 document.addEventListener("DOMContentLoaded", async () => {
+    initPaymentLedger();
     initChangeHistory();
     initSupabase();
     await checkActiveSession();

@@ -20,7 +20,7 @@ class WebIntegrationTest {
     @Autowired MockMvc mvc;
     @Test void anonymousCannotReadRecordsOrDocumentsAndNoDemoBypassExists() throws Exception {
         mvc.perform(get("/api/desktop/session")).andExpect(status().isOk()).andExpect(jsonPath("$.mode").value("web")).andExpect(jsonPath("$.authenticated").value(false));
-        for(String url:java.util.List.of("/api/desktop/crm/data","/api/desktop/crm/review","/api/desktop/crm/history","/api/desktop/documents/444/content"))mvc.perform(get(url)).andExpect(status().isUnauthorized());
+        for(String url:java.util.List.of("/api/desktop/crm/data","/api/desktop/crm/review","/api/desktop/crm/history","/api/desktop/crm/payments","/api/desktop/documents/444/content"))mvc.perform(get(url)).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/web/login").param("email","admin@example.com").param("password","long-test-password")).andExpect(status().isForbidden());
         mvc.perform(post("/api/web/login").with(csrf()).header("Origin","https://attacker.example").param("email","admin@example.com").param("password","long-test-password")).andExpect(status().isForbidden());
         mvc.perform(get("/index.html")).andExpect(status().isOk());

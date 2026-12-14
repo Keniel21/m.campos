@@ -15,7 +15,8 @@ public class CrmService {
     static final Map<String,String> CATALOG_FIELDS = Map.of("pendencias", "documentStatus", "status_mc_options", "statusMc", "status_options", "customStatus", "purchase_store_options", "purchaseStore");
     private final RecordRepository records;
     private final ChangeActor actor;
-    public CrmService(RecordRepository records, ChangeActor actor) { this.records = records; this.actor = actor; }
+    private final LedgerLinks ledgerLinks;
+    public CrmService(RecordRepository records, ChangeActor actor, LedgerLinks ledgerLinks) { this.records = records; this.actor = actor; this.ledgerLinks=ledgerLinks; }
 
     void module(String module) {
         if (!MODULES.contains(module)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cadastro não encontrado.");
@@ -44,6 +45,7 @@ public class CrmService {
         actor.bind();
         module(module);
         var record = id == null ? new CrmRecord(module, Map.of()) : get(module, id);
+        if(id!=null)ledgerLinks.check(record,input,false);
         var previousVehicle = record.getVehicle();
         if (previousVehicle != null) requireActive(previousVehicle);
         var data = new LinkedHashMap<>(record.getPayload());
@@ -109,6 +111,7 @@ public class CrmService {
     public void delete(String module, String id) {
         actor.bind();
         var record = get(module, id);
+        if(!module.equals("estoque"))ledgerLinks.check(record,Map.of(),true);
         if (CATALOG_FIELDS.containsKey(module) && records.findByModuleOrderByIdAsc("estoque").stream().anyMatch(car ->
             Objects.equals(record.getPayload().get("code"), car.getPayload().get(CATALOG_FIELDS.get(module)))))
             throw bad("Esta opção está em uso. Altere os veículos vinculados antes de excluir.");

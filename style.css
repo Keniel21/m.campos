@@ -8390,6 +8390,13 @@ body.dark-mode .emerald-glow-card {
 .change-history-item p{margin:6px 0}.change-history-item details{margin-top:10px}.change-history-item summary{cursor:pointer;color:var(--text-muted,#64748b)}
 .change-history-item dl{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,3fr);gap:8px;margin:12px 0}.change-history-item dd{margin:0;white-space:pre-wrap}
 .change-history-open{margin:6px 0}
+.payment-nav{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
+.payment-ledger{background:var(--panel-bg,#fff);color:var(--text-main,#1e293b);border:1px solid var(--border-subtle,#dfe6ef);border-radius:16px;padding:20px}
+.payment-ledger[hidden]{display:none}.payment-ledger h3{margin:0 0 10px}.payment-ledger p{margin:8px 0;font-size:13px}.payment-ledger small{font-size:12px;color:var(--text-muted,#64748b);line-height:1.5}
+.payment-fold{border:1px solid var(--border-subtle,#dfe6ef);border-radius:10px;margin:12px 0;padding:12px}.payment-fold>summary{cursor:pointer;font-size:13px;color:var(--text-main,#1e293b)}
+.payment-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end;margin:14px 0}.payment-form[hidden]{display:none}.payment-form label{display:grid;gap:6px;font-size:12px;min-width:0}.payment-form input,.payment-form select{width:100%;min-width:0;box-sizing:border-box}.payment-form small{grid-column:1/-1}
+.payment-title{border-top:1px solid var(--border-subtle,#dfe6ef);padding:16px 0;overflow-wrap:anywhere}.payment-title-heading{display:flex;gap:12px;justify-content:space-between;align-items:center}.payment-status{font-size:11px;color:var(--text-muted,#64748b);border:1px solid var(--border-subtle,#dfe6ef);padding:4px 8px;border-radius:6px}
+.payment-account{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0;font-size:13px}.payment-account span{flex:1}.payment-entry{border-top:1px solid var(--border-subtle,#dfe6ef);padding:10px 0}.payment-totals{font-weight:600}
 @media(max-width:700px){.change-history{padding:14px}.change-history-item dl{grid-template-columns:1fr}.change-history-filters label{flex:1}}
 .registration-review[hidden],.registration-review [hidden]{display:none!important}
 .registration-review{background:var(--panel-bg,#fff);border:1px solid var(--border-subtle,#dce3ec);border-radius:16px;padding:20px;margin:12px 0 20px;scroll-margin-top:18px;color:var(--text-primary)}
