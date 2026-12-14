@@ -10,7 +10,7 @@ class Node {
 const settle=async()=>{for(let i=0;i<30;i++)await Promise.resolve()};
 function fixture(){const host=new Node(),original=new Node('div','original');host.append(original);let serial=0,failure=false;
  let report={startDate:'2026-12-01',today:'2026-12-13',accounts:[{id:'account',name:'Banco',active:true,balance:'50.00',opening_balance:'50.00'}],titles:[],totals:[],next:null};const calls=[];
- const context={document:{createElement:tag=>new Node(tag),getElementById:id=>id==='financeiro-tab'?host:null},state:{estoque:[],vendas:[],despesas:[]},crypto:{randomUUID:()=>`00000000-0000-0000-0000-${String(++serial).padStart(12,'0')}`},URLSearchParams,Date,fetch:async(url,options)=>{calls.push({url,options});if(failure)throw Error('Sem conexão');return{ok:true,json:async()=>options.method?{ids:['created']}:url.endsWith('/settlements')?[]:report}}};
+ const context={window:{renderFinanceiro:()=>{}},document:{createElement:tag=>new Node(tag),getElementById:id=>id==='financeiro-tab'?host:null},state:{estoque:[],vendas:[],despesas:[]},crypto:{randomUUID:()=>`00000000-0000-0000-0000-${String(++serial).padStart(12,'0')}`},URLSearchParams,Date,fetch:async(url,options)=>{calls.push({url,options});if(failure)throw Error('Sem conexão');return{ok:true,json:async()=>options.method?{ids:['created']}:url.endsWith('/settlements')?[]:report}}};
  vm.createContext(context);vm.runInContext(source+';this.fixtureApi={initPaymentLedger,installmentDates};',context);context.fixtureApi.initPaymentLedger();
  return{host,original,api:context.fixtureApi,state:context.state,calls,setReport:r=>report={...report,...r},fail:v=>failure=v,open:async()=>{host.children[0].children[1].onclick();await settle();return host.children[2];}};
 }
