@@ -8401,7 +8401,6 @@ body.dark-mode .emerald-glow-card {
 @media(max-width:700px){.registration-review{padding:14px}.registration-review-row{align-items:flex-start;flex-direction:column}.registration-review-row-actions{max-width:100%;justify-content:flex-start}.registration-review-heading{align-items:flex-start}}
 
 /* Sales report builder is scoped to Financeiro. */
-.report-launch { display:flex; justify-content:flex-end; margin-bottom:12px; }
 .report-builder { background:var(--card-bg); color:var(--text-light); border:1px solid var(--border-subtle); border-radius:16px; padding:20px; margin-bottom:20px; }
 .report-builder[hidden] { display:none; }
 .report-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
@@ -8426,3 +8425,26 @@ body.dark-mode .emerald-glow-card {
 #report-table th { background:var(--bg-primary); color:var(--text-muted); font-weight:500; }
 #report-message.report-error { color:var(--red-alert, #c62d35); }
 @media (max-width:850px) { .report-workspace { grid-template-columns:1fr; } .report-options { border-right:0; padding-right:0; } #report-columns { max-height:210px; } }
+
+/* Nested destinations keep the three main navigation areas. */
+.sidebar-menu > .menu-item > .sidebar-submenu { display:none; list-style:none; margin:6px 0 6px 20px; padding:0 0 0 10px; border-left:1px solid var(--border-subtle); }
+.sidebar-menu > .menu-item.active > .sidebar-submenu,
+.sidebar-menu > .menu-item.has-active-child > .sidebar-submenu { display:block; }
+.sidebar-menu > .menu-item > .sidebar-submenu .menu-item > a { padding:9px 10px; font-size:12px; line-height:1.4; gap:8px; background:transparent; border:1px solid transparent; border-radius:8px; color:var(--text-muted); font-weight:400; box-shadow:none; }
+.sidebar-menu > .menu-item > .sidebar-submenu .menu-item > a svg { width:15px; height:15px; flex-shrink:0; color:inherit; }
+.sidebar-menu > .menu-item > .sidebar-submenu .menu-item > a:hover { background:var(--card-hover); color:var(--text-light); }
+.sidebar-menu > .menu-item > .sidebar-submenu .menu-item.active > a { color:var(--blue-primary); border-color:var(--border-subtle); background:var(--card-bg); font-weight:600; }
+.sidebar-menu > .menu-item.has-active-child > a { color:var(--blue-primary); }
+aside.sidebar.collapsed:not(.hover-expanded) .sidebar-submenu { display:none; }
+.report-scroll-tools { display:flex; align-items:center; gap:8px; margin:10px 0; }
+.report-scroll-tools[hidden] { display:none; }
+.report-scroll-tools > button { flex:0 0 34px; height:32px; border:1px solid var(--border-subtle); background:var(--card-bg); color:var(--text-light); border-radius:8px; font-size:18px; cursor:pointer; }
+.report-scroll-tools > button:disabled { opacity:.35; cursor:default; }
+.report-scrollbar { flex:1; min-width:0; height:22px; overflow-x:scroll; overflow-y:hidden; scrollbar-color:var(--text-muted) var(--bg-primary); scrollbar-width:auto; border-radius:6px; }
+#report-scroll-track { height:1px; }
+.report-scrollbar::-webkit-scrollbar { height:14px; }
+.report-scrollbar::-webkit-scrollbar-track { background:var(--bg-primary); border-radius:8px; }
+.report-scrollbar::-webkit-scrollbar-thumb { background:var(--text-muted); border:3px solid var(--bg-primary); border-radius:8px; }
+.report-table-scroll { scrollbar-width:auto; scrollbar-color:var(--text-muted) var(--bg-primary); }
+.report-table-scroll::-webkit-scrollbar { width:12px; height:14px; }
+.report-table-scroll::-webkit-scrollbar-thumb { background:var(--text-muted); border:3px solid var(--card-bg); border-radius:8px; }

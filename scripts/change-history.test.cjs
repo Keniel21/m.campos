@@ -8,11 +8,11 @@ class Node {
  querySelector(){return null}
 }
 function fixture(){
- const hosts=Object.fromEntries(['estoque-tab','clientes-tab','financeiro-tab','car-details-tab'].map(id=>[id,new Node()]));
- let report={items:[],next:null},failure=false,gate=null;const requests=[];
- const context={document:{createElement:tag=>new Node(tag),getElementById:id=>hosts[id]},window:{currentCdCarId:1},URLSearchParams,Date,fetch:async(url)=>{requests.push(url);if(gate)await gate;return{ok:!failure,status:failure?500:200,json:async()=>report}}};
+ const hosts=Object.fromEntries(['estoque-tab','clientes-tab','financeiro-tab','car-details-tab','estoque-historico-tab'].map(id=>[id,new Node()]));
+ const events={};let report={items:[],next:null},failure=false,gate=null;const requests=[];
+ const context={document:{addEventListener:(name,fn)=>events[name]=fn,createElement:tag=>new Node(tag),getElementById:id=>hosts[id]},window:{currentCdCarId:1},URLSearchParams,Date,fetch:async(url)=>{requests.push(url);if(gate)await gate;return{ok:!failure,status:failure?500:200,json:async()=>report}}};
  vm.createContext(context);vm.runInContext(source+';this.api={initChangeHistory,openChangeHistory,historyChanges};',context);context.api.initChangeHistory();
- return{hosts,api:context.api,requests,setReport:r=>report=r,fail:v=>failure=v,defer:()=>{let release;gate=new Promise(resolve=>release=resolve);return release}};
+ return{hosts,navigate:(tabId,vehicleId)=>events['mcampos:tabchange']({detail:{tabId,vehicleId}}),api:context.api,requests,setReport:r=>report=r,fail:v=>failure=v,defer:()=>{let release;gate=new Promise(resolve=>release=resolve);return release}};
 }
 const settle=async()=>{for(let i=0;i<15;i++)await Promise.resolve()};
 test('history is lazy, scoped and renders untrusted values as text',async()=>{
@@ -34,4 +34,11 @@ test('changing a filter resets pagination instead of mixing records from differe
  const f=fixture();f.setReport({items:[],next:'51'});f.api.openChangeHistory(f.hosts['estoque-tab']);await settle();
  const panel=f.hosts['estoque-tab'].children[0],select=panel.children[3].children[0].children[0];select.value='vendas';await select.onchange();await settle();
  assert.match(f.requests[1],/module=vendas/);assert.ok(!f.requests[1].includes('before='));assert.equal(panel.children[5].children.length,0);
+});
+
+test('history opens only in its stock submenu, resets scope on direct visits and hides on leaving',async()=>{
+ const f=fixture();for(const id of ['estoque-tab','financeiro-tab','clientes-tab'])assert.equal(f.hosts[id].children.length,0);
+ f.navigate('financeiro');assert.equal(f.requests.length,0);f.navigate('estoque-historico','17');await settle();assert.match(f.requests[0],/vehicleId=17/);
+ const panel=f.hosts['estoque-historico-tab'].children[0];assert.equal(panel.hidden,false);
+ f.navigate('estoque');assert.equal(panel.hidden,true);f.navigate('estoque-historico');await settle();assert.ok(!f.requests[1].includes('vehicleId='));
 });

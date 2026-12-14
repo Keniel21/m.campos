@@ -44,7 +44,7 @@ export function openChangeHistory(host,carId=null) {
 export function initChangeHistory() {
     if(panel)return;
     panel=node('section',undefined,'change-history');panel.hidden=true;panel.id='change-history';panel.setAttribute('aria-label','Histórico de alterações');
-    const heading=node('div',undefined,'change-history-heading'),title=node('h3','Histórico de alterações'),close=node('button','Fechar','btn btn-secondary');close.type='button';close.onclick=()=>{generation++;panel.hidden=true;items.replaceChildren();};heading.append(title,close);
+    const heading=node('div',undefined,'change-history-heading'),title=node('h3','Histórico de alterações'),close=node('button','Fechar','btn btn-secondary');close.type='button';close.onclick=()=>{generation++;panel.hidden=true;items.replaceChildren();if(panel.parentNode?.id==='estoque-historico-tab')window.switchTab?.('estoque');};heading.append(title,close);
     scope=node('p');const note=node('small','Consulta de alterações salvas. Não desfaz operações nem registra acessos ou o conteúdo de arquivos.');
     const filters=node('form',undefined,'change-history-filters');moduleInput=node('select');moduleInput.append(node('option','Todos os cadastros'));moduleInput.children[0].value='';
     for(const [key,label] of Object.entries(modules)){const option=node('option',label);option.value=key;moduleInput.append(option);}
@@ -54,11 +54,12 @@ export function initChangeHistory() {
     const refresh=node('button','Atualizar','btn btn-secondary');refresh.type='submit';filters.append(refresh);filters.onsubmit=e=>{e.preventDefault();load();};
     message=node('p');message.setAttribute('role','status');items=node('div',undefined,'change-history-items');more=node('button','Carregar mais','btn btn-secondary');more.type='button';more.hidden=true;more.onclick=()=>load(true);
     panel.append(heading,scope,note,filters,message,items,more);
-    for(const id of ['estoque-tab','clientes-tab','financeiro-tab']){
-        const host=document.getElementById(id);if(!host)continue;
-        const button=node('button','Histórico de alterações','btn btn-secondary change-history-open');button.type='button';button.onclick=()=>openChangeHistory(host);
-        const controls=host.querySelector('.table-controls');if(controls)controls.append(button);else host.prepend(button);
-    }
+    document.addEventListener('mcampos:tabchange', event => {
+        if(event.detail.tabId === 'estoque-historico') {
+            const host=document.getElementById('estoque-historico-tab');
+            if(host)openChangeHistory(host,event.detail.vehicleId ?? null);
+        } else { generation++;panel.hidden=true; }
+    });
     const details=document.getElementById('car-details-tab'),bar=details?.querySelector('.car-details-header-bar-premium');
-    if(bar){const button=node('button','Histórico','btn btn-secondary');button.type='button';button.onclick=()=>{if(window.currentCdCarId!==null&&window.currentCdCarId!==undefined)openChangeHistory(details,window.currentCdCarId);};bar.append(button);}
+    if(bar){const button=node('button','Histórico','btn btn-secondary');button.type='button';button.onclick=()=>{if(window.currentCdCarId!==null&&window.currentCdCarId!==undefined)window.switchTab('estoque-historico',{vehicleId:String(window.currentCdCarId)});};bar.append(button);}
 }

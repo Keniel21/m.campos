@@ -77,7 +77,7 @@ export function toggleSidebar() {
 }
 
 // Main Tab Navigation Switcher
-export function switchTab(tabId) {
+export function switchTab(tabId, options = {}) {
     if (['dashboard', 'vendas', 'leads', 'agenda', 'usuarios', 'configuracoes'].includes(tabId)) {
         if (tabId === 'vendas') {
             const statusFilter = document.getElementById('filter-estoque-status');
@@ -94,12 +94,21 @@ export function switchTab(tabId) {
     const highlightTabId = tabId === 'car-details' ? 'estoque' : tabId;
     const activeMenuItem = document.querySelector(`.sidebar-menu .menu-item[data-tab="${highlightTabId}"]`);
     if (activeMenuItem) activeMenuItem.classList.add("active");
+    const parentTab = { 'financeiro-relatorios': 'financeiro', 'estoque-historico': 'estoque' }[tabId];
+    document.querySelectorAll('.sidebar-menu > .menu-item').forEach(item => {
+        item.classList.toggle('has-active-child', item.dataset.tab === parentTab);
+        if (item.querySelector('.sidebar-submenu')) item.querySelector('a').setAttribute('aria-expanded', String(item.dataset.tab === (parentTab || highlightTabId)));
+    });
+    document.querySelectorAll('.sidebar-menu a[aria-current]').forEach(link => link.removeAttribute('aria-current'));
+    activeMenuItem?.querySelector('a')?.setAttribute('aria-current', 'page');
     
     const titleObj = {
         'dashboard': { t: "Dashboard Operacional", s: "Visão unificada das vendas, estoque e lucratividade" },
         'estoque': { t: "Gestão de Estoque", s: "Veículos disponíveis e vendidos, conforme a situação selecionada" },
         'leads': { t: "Funil Comercial (CRM)", s: "Pipeline ativo de negociações e acompanhamento de contatos" },
         'vendas': { t: "Histórico de Fechamentos", s: "Registro financeiro de todos os veículos vendidos" },
+        'financeiro-relatorios': { t: "Relatório para contadora", s: "Selecione as colunas e confira a prévia das vendas do período" },
+        'estoque-historico': { t: "Histórico de alterações", s: "Consulte as mudanças nos cadastros e seus vínculos" },
         'financeiro': { t: "Fluxo de Caixa Operacional", s: "Demonstrativo financeiro simples de receitas e despesas" },
         'agenda': { t: "Agenda Operacional", s: "Planejamento logístico de visitas, cartório e oficinas" },
         'usuarios': { t: "Aprovações de Usuários", s: "Gerencie o acesso de novos operadores ao CRM" },
@@ -137,6 +146,7 @@ export function switchTab(tabId) {
     else if (tabId === 'clientes') {
         if (window.renderClientesTable) window.renderClientesTable();
     }
+    document.dispatchEvent(new CustomEvent('mcampos:tabchange', { detail: { tabId, vehicleId: options.vehicleId } }));
     lucide.createIcons();
 }
 

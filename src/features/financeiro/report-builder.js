@@ -27,6 +27,23 @@ export function initReportBuilder() {
     const panel = document.getElementById('sales-report-builder');
     if (!panel) return;
     const el = id => panel.querySelector('#report-' + id);
+    const viewport = el('viewport'), scrollbar = el('scrollbar');
+    function updateScroll() {
+        const max = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+        el('scroll-track').style.width = viewport.scrollWidth + 'px';
+        el('scroll-tools').hidden = max <= 1;
+        if (Math.abs(scrollbar.scrollLeft - viewport.scrollLeft) > 1) scrollbar.scrollLeft = viewport.scrollLeft;
+        el('scroll-left').disabled = viewport.scrollLeft <= 1;
+        el('scroll-right').disabled = viewport.scrollLeft >= max - 1;
+    }
+    viewport.addEventListener('scroll', updateScroll);
+    scrollbar.addEventListener('scroll', () => {
+        if (Math.abs(viewport.scrollLeft - scrollbar.scrollLeft) > 1) viewport.scrollLeft = scrollbar.scrollLeft;
+        updateScroll();
+    });
+    el('scroll-left').addEventListener('click', () => viewport.scrollBy({ left: -Math.max(160, viewport.clientWidth * .8), behavior: 'smooth' }));
+    el('scroll-right').addEventListener('click', () => viewport.scrollBy({ left: Math.max(160, viewport.clientWidth * .8), behavior: 'smooth' }));
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(updateScroll).observe(viewport);
     let data = null, selected = [], version = 0, exporting = false;
     const period = () => ({ mode: 'sale', start: el('start').value, end: el('end').value });
     const message = (text, error = false) => { el('message').textContent = text; el('message').classList.toggle('report-error', error); };
@@ -60,6 +77,7 @@ export function initReportBuilder() {
         el('count').textContent = data ? `${data.total} venda(s) no período · ${selected.length} coluna(s)` + (data.total > data.rows.length ? ` · Prévia das primeiras ${data.rows.length}; o Excel incluirá todas.` : '') : '';
         el('download').disabled = exporting || !data?.total || !selected.length;
         el('preset').disabled = !data || exporting;
+        requestAnimationFrame(updateScroll);
         if (data && !selected.length) message('Selecione pelo menos uma coluna.');
     }
     async function refresh() {
@@ -95,14 +113,13 @@ export function initReportBuilder() {
         } catch (error) { data = null; message(error.message, true); }
         finally { exporting = false; render(); }
     });
-    document.getElementById('open-sales-report').addEventListener('click', () => {
-        panel.hidden = !panel.hidden;
-        document.getElementById('open-sales-report').setAttribute('aria-expanded', String(!panel.hidden));
-        if (!panel.hidden && !el('start').value) {
+    document.addEventListener('mcampos:tabchange', event => {
+        if (event.detail.tabId !== 'financeiro-relatorios') { version++; panel.setAttribute('aria-busy', 'false'); return; }
+        if (!el('start').value) {
             const today = state.serverDate || new Date().toISOString().slice(0, 10), date = new Date(today + 'T12:00:00Z');
             const previous = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 0));
             el('start').value = previous.toISOString().slice(0, 8) + '01'; el('end').value = previous.toISOString().slice(0, 10);
         }
-        if (!panel.hidden) refresh();
+        refresh();
     });
 }
