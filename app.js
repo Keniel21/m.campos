@@ -471,7 +471,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const dropdown = document.getElementById("search-results-dropdown");
         const searchBtn = document.querySelector('.navbar-util-btn[onclick*="toggleMenuSearch"]');
         
-        if (searchInput && searchInput.classList.contains("expanded")) {
+        if (searchInput?.classList.contains("expanded") || dropdown?.classList.contains("active")) {
             const clickedInsideInput = searchInput.contains(e.target);
             const clickedInsideDropdown = dropdown && dropdown.contains(e.target);
             const clickedInsideBtn = searchBtn && searchBtn.contains(e.target);

@@ -95,6 +95,7 @@ jobs:
       - run: node --test scripts/vehicle-export.test.cjs
       - run: node --test scripts/report-builder.test.cjs
       - run: node --test scripts/navigation-submenus.test.cjs
+      - run: node --test scripts/header-search.test.cjs
       - run: node --test scripts/registration-review.test.cjs
       - run: node --test scripts/change-history.test.cjs
       - run: node --test scripts/pendencias.test.cjs

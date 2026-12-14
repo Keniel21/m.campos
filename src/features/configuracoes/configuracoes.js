@@ -88,6 +88,7 @@ export function toggleSidebar() {
 
 // Main Tab Navigation Switcher
 export function switchTab(tabId, options = {}) {
+    closeMenuSearch();
     if (['dashboard', 'vendas', 'leads', 'agenda', 'usuarios', 'configuracoes'].includes(tabId)) {
         if (tabId === 'vendas') {
             const statusFilter = document.getElementById('filter-estoque-status');
@@ -194,12 +195,14 @@ export function closeMenuSearch() {
         input.value = '';
         input.classList.remove('expanded');
     }
-    if (dropdown) dropdown.classList.remove('active');
+    if (dropdown) { dropdown.classList.remove('active'); dropdown.hidden=true; dropdown.innerHTML=''; }
     searchSelectedIdx = -1;
     currentSearchResults = [];
 }
 
 export function handleMenuSearch(query) {
+    const input=document.getElementById('navbar-search-input');
+    if(!input?.classList.contains('expanded')) { closeMenuSearch(); return; }
     const dropdown = document.getElementById('search-results-dropdown');
     if (!dropdown) return;
 
@@ -235,9 +238,12 @@ export function handleMenuSearch(query) {
 }
 
 export function renderSearchResults() {
+    const input=document.getElementById('navbar-search-input');
+    if(!input?.classList.contains('expanded')) { closeMenuSearch(); return; }
     const dropdown = document.getElementById('search-results-dropdown');
     if (!dropdown) return;
 
+    dropdown.hidden=false;
     if (currentSearchResults.length === 0) {
         dropdown.innerHTML = `<div class="search-result-empty">Nenhum resultado encontrado</div>`;
         dropdown.classList.add('active');
@@ -262,6 +268,7 @@ export function renderSearchResults() {
 }
 
 export function handleMenuSearchKey(event) {
+    if(event.key==='Escape') { event.preventDefault();closeMenuSearch();return; }
     if (!currentSearchResults.length) return;
 
     if (event.key === 'ArrowDown') {

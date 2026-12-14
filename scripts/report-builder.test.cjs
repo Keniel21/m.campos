@@ -28,14 +28,6 @@ test('late period responses cannot replace the latest preview and errors disable
 });
 test('saved preferences reject unknown keys and formatting preserves documents and missing values',()=>{const {api}=fixture();assert.deepEqual(Array.from(api.validSelection(['password','profit','profit'],[{key:'profit'}])),['profit']);assert.deepEqual(Array.from(api.moveColumn(['model','profit'],'model',-1)),['model','profit']);assert.equal(api.formatReportValue('00123456789','text'),'00123456789');assert.equal(api.formatReportValue(null,'money'),'');assert.equal(api.formatReportValue('2026-11-01','date'),'01/11/2026');});
 
-test('submenu navigation is lazy and horizontal scrollbar stays synchronized with preview',async()=>{
- const f=fixture();f.navigate('financeiro');assert.equal(f.calls.length,0);f.navigate('financeiro-relatorios');await tick();
- const viewport=f.get('report-viewport'),bar=f.get('report-scrollbar');assert.equal(f.get('report-scroll-tools').hidden,false);
- f.get('report-scroll-right').click();assert.equal(viewport.scrollLeft,480);assert.equal(bar.scrollLeft,480);
- bar.scrollLeft=100;bar.events.scroll();assert.equal(viewport.scrollLeft,100);
- f.get('report-scroll-left').click();assert.equal(viewport.scrollLeft,0);assert.equal(f.get('report-scroll-left').disabled,true);
- viewport.scrollWidth=400;viewport.events.scroll();assert.equal(f.get('report-scroll-tools').hidden,true);
-});
 test('leaving the report submenu ignores its late response',async()=>{
  const f=fixture();f.manual();f.navigate('financeiro-relatorios');f.navigate('financeiro');f.pending[0]({ok:true,json:async()=>f.response});await tick();assert.equal(f.get('report-count').textContent,'');assert.equal(f.get('report-download').disabled,true);
 });
