@@ -20,7 +20,7 @@ class ChangeHistoryController {
     ResponseEntity<?> read(@RequestParam(required=false) String module,@RequestParam(required=false) Long vehicleId,
         @RequestParam(required=false) String start,@RequestParam(required=false) String end,@RequestParam(required=false) Long before) {
         var conditions=new ArrayList<String>();var args=new ArrayList<Object>();
-        if(module!=null&&!module.isBlank()){if(!CrmService.MODULES.contains(module)&&!PaymentLedger.MODULES.contains(module))throw CrmService.bad("Cadastro inválido.");conditions.add("module=?");args.add(module);}
+        if(module!=null&&!module.isBlank()){if(!CrmService.MODULES.contains(module))throw CrmService.bad("Cadastro inválido.");conditions.add("module=?");args.add(module);}
         if(vehicleId!=null){String uuid=desktop.resolve("estoque",vehicleId).getId();conditions.add("(vehicle_id=? or previous_vehicle_id=?)");args.add(uuid);args.add(uuid);}
         LocalDate from=date(start),to=date(end);
         if(from!=null&&to!=null&&from.isAfter(to))throw CrmService.bad("Período inválido.");

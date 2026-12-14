@@ -33,6 +33,9 @@ class WebIntegrationTest {
         var session=(MockHttpSession)result.getRequest().getSession(false);assertNotNull(session);
         mvc.perform(get("/api/desktop/session").session(session)).andExpect(jsonPath("$.authenticated").value(true)).andExpect(jsonPath("$.userName").value("admin@example.com"));
         mvc.perform(get("/api/desktop/crm/data").session(session)).andExpect(status().isOk());
+        mvc.perform(get("/api/desktop/crm/payments").session(session)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/desktop/crm/payments/settings").session(session).with(csrf()).contentType("application/json").content("{\"startDate\":\"2026-12-14\"}")).andExpect(status().is4xxClientError());
+        mvc.perform(get("/src/features/financeiro/payment-ledger.js").session(session)).andExpect(status().isNotFound());
         mvc.perform(post("/api/desktop/crm/estoque").session(session).contentType("application/json").content("{}")) .andExpect(status().isForbidden());
         mvc.perform(post("/api/desktop/documents/1/local-copy").session(session).with(csrf()).contentType("application/json").content("{}")) .andExpect(status().isForbidden());
         mvc.perform(post("/api/auth/login").session(session).with(csrf()).contentType("application/json").content("{}")) .andExpect(status().isForbidden());
