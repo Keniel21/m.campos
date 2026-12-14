@@ -8451,3 +8451,41 @@ aside.sidebar.collapsed:not(.hover-expanded) .sidebar-submenu { display:none; }
 
 .sidebar-menu > .menu-item > a .submenu-caret { width:14px; height:14px; margin-left:auto; flex-shrink:0; transform:rotate(-90deg); }
 .sidebar-menu > .menu-item > a[aria-expanded="true"] .submenu-caret { transform:rotate(0); }
+
+/* Compact charcoal navigation inspired by the sidebar reference. */
+aside.sidebar.reference-sidebar { width:232px; background:#0f0f10 !important; border:1px solid #29292c !important; border-radius:12px !important; margin:12px !important; height:calc(100dvh - 24px) !important; overflow:hidden !important; box-shadow:0 4px 16px rgba(0,0,0,.08) !important; transition:width .18s ease !important; color:#e7e7e9; }
+aside.reference-sidebar .sidebar-logo { padding:18px 14px !important; gap:10px !important; border-bottom:0 !important; }
+aside.reference-sidebar .logo-icon { width:32px !important; min-width:32px !important; height:32px !important; background:#262628 !important; border:1px solid #3a3a3d; border-radius:50% !important; box-shadow:none !important; }
+aside.reference-sidebar .logo-icon svg { width:18px !important; height:18px !important; }
+aside.reference-sidebar .logo-text h1 { background:none !important; -webkit-text-fill-color:#f4f4f5 !important; color:#f4f4f5 !important; font-size:14px; letter-spacing:-.25px; }
+aside.reference-sidebar .logo-text span { color:#929297 !important; font-size:9px; letter-spacing:.7px; }
+aside.reference-sidebar .sidebar-menu { padding:6px 8px !important; gap:3px; scrollbar-color:#424246 #0f0f10; }
+aside.reference-sidebar .menu-category { display:none !important; }
+aside.reference-sidebar .sidebar-menu > .menu-item[data-tab="financeiro"] { margin-top:12px; padding-top:12px; border-top:1px solid #2b2b2e; }
+aside.reference-sidebar .menu-item > a { min-height:38px; padding:9px 10px !important; gap:10px !important; border-radius:6px !important; color:#b7b7bd !important; background:transparent !important; border:0 !important; box-shadow:none !important; font-size:13px !important; font-weight:400 !important; }
+aside.reference-sidebar .menu-item > a svg { width:18px !important; min-width:18px !important; height:18px !important; color:inherit !important; }
+aside.reference-sidebar .menu-item > a:hover { color:#fff !important; background:#202022 !important; }
+aside.reference-sidebar .menu-item.active > a { color:#fff !important; background:#2b2b2e !important; font-weight:500 !important; }
+aside.reference-sidebar .menu-item.has-active-child > a { color:#eeeef0 !important; }
+aside.reference-sidebar .sidebar-menu > .menu-item > .sidebar-submenu { margin:4px 0 5px 18px; padding-left:10px; border-left:1px solid #313135; }
+aside.reference-sidebar .sidebar-submenu .menu-item > a { min-height:34px; padding:8px !important; gap:7px !important; font-size:11px !important; }
+aside.reference-sidebar .sidebar-submenu .menu-item > a svg { width:14px !important; min-width:14px !important; height:14px !important; }
+aside.reference-sidebar .menu-item > a .submenu-caret { width:12px !important; min-width:12px !important; height:12px !important; margin-left:auto; }
+aside.reference-sidebar a:focus-visible, aside.reference-sidebar button:focus-visible { outline:2px solid #a8a8b1; outline-offset:2px; }
+aside.reference-sidebar .sidebar-controls { margin-top:auto; padding:12px 8px; }
+aside.reference-sidebar .sidebar-controls button { width:100%; display:flex; align-items:center; gap:10px; min-height:38px; padding:9px 10px; border:0; border-radius:6px; background:transparent; color:#a3a3ab; cursor:pointer; font:inherit; font-size:12px; text-align:left; white-space:nowrap; }
+aside.reference-sidebar .sidebar-controls button:hover { background:#202022; color:#fff; }
+aside.reference-sidebar .sidebar-controls svg { width:18px; height:18px; flex-shrink:0; }
+aside.sidebar.reference-sidebar.collapsed { width:64px; }
+aside.reference-sidebar.collapsed .sidebar-logo { padding:18px 15px !important; }
+aside.reference-sidebar.collapsed .logo-text, aside.reference-sidebar.collapsed .menu-item > a span, aside.reference-sidebar.collapsed .submenu-caret, aside.reference-sidebar.collapsed .sidebar-submenu, aside.reference-sidebar.collapsed .sidebar-controls span { display:none !important; }
+aside.reference-sidebar.collapsed .sidebar-menu { padding:6px 8px !important; }
+aside.reference-sidebar.collapsed .menu-item > a, aside.reference-sidebar.collapsed .sidebar-controls button { justify-content:center !important; gap:0 !important; padding:10px !important; }
+@media (max-width:768px) {
+    aside.sidebar.reference-sidebar, aside.sidebar.reference-sidebar.collapsed { width:232px; height:100dvh !important; margin:0 !important; border-radius:0 12px 12px 0 !important; }
+    aside.sidebar.reference-sidebar:not(.collapsed) .sidebar-logo { padding:18px 14px !important; }
+    aside.sidebar.reference-sidebar:not(.collapsed) .sidebar-menu { padding:6px 8px !important; }
+}
+@media (prefers-reduced-motion:reduce) { aside.sidebar.reference-sidebar { transition:none !important; } }
+
+aside.reference-sidebar.collapsed .menu-item.has-active-child > a { background:#2b2b2e !important; color:#fff !important; }

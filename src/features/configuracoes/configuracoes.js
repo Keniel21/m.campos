@@ -49,31 +49,26 @@ export function toggleAppTheme() {
     }
 }
 
-// Sidebar toggle logic
+// Explicit compact/expanded navigation; hovering never changes the page width.
+function syncSidebarToggle() {
+    const sidebar=document.querySelector('.sidebar'), button=document.getElementById('sidebar-toggle-btn');
+    if(!sidebar||!button)return;
+    const collapsed=sidebar.classList.contains('collapsed'), label=collapsed?'Expandir menu':'Recolher menu';
+    button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',label);button.title=label;
+    button.innerHTML=`<i data-lucide="${collapsed?'panel-left-open':'panel-left-close'}" aria-hidden="true"></i><span>${label}</span>`;
+    if(typeof lucide!=='undefined')lucide.createIcons();
+}
+export function initSidebar() {
+    const sidebar=document.querySelector('.sidebar');if(!sidebar)return;
+    let saved=false;try{saved=localStorage.getItem('sidebar-collapsed')==='true';}catch{}
+    const mobile=window.matchMedia?.('(max-width: 768px)').matches;
+    sidebar.classList.remove('hover-expanded');sidebar.classList.toggle('collapsed',Boolean(mobile||saved));syncSidebarToggle();
+}
 export function toggleSidebar() {
-    const sidebar = document.querySelector(".sidebar");
-    const toggleBtn = document.getElementById("sidebar-toggle-btn");
-    if (!sidebar) return;
-
-    if (sidebar.classList.contains("hover-expanded")) {
-        sidebar.classList.remove("hover-expanded");
-        sidebar.classList.remove("collapsed");
-        localStorage.setItem("sidebar-collapsed", "false");
-        if (toggleBtn) {
-            toggleBtn.innerHTML = `<i data-lucide="chevron-left"></i>`;
-        }
-    } else {
-        sidebar.classList.toggle("collapsed");
-        const isCollapsed = sidebar.classList.contains("collapsed");
-        localStorage.setItem("sidebar-collapsed", isCollapsed);
-
-        if (toggleBtn) {
-            toggleBtn.innerHTML = isCollapsed
-                ? `<i data-lucide="chevron-right"></i>`
-                : `<i data-lucide="chevron-left"></i>`;
-        }
-    }
-    lucide.createIcons();
+    const sidebar=document.querySelector('.sidebar');if(!sidebar)return;
+    sidebar.classList.remove('hover-expanded');sidebar.classList.toggle('collapsed');
+    try{localStorage.setItem('sidebar-collapsed',String(sidebar.classList.contains('collapsed')));}catch{}
+    syncSidebarToggle();
 }
 
 // Main Tab Navigation Switcher

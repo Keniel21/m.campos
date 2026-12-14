@@ -32,7 +32,8 @@ import {
 } from './src/utils/helpers.js';
 
 import { 
-    switchTab, 
+    switchTab,
+    initSidebar, 
     applyPeriodFilter, 
     applyCustomPeriod, 
     syncAndApplyCustomPeriod, 
@@ -462,36 +463,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         signupForm.addEventListener("submit", handleSignup);
     }
 
-    // Restore sidebar collapsed state on load
-    const sidebar = document.querySelector(".sidebar");
-    const toggleBtn = document.getElementById("sidebar-toggle-btn");
-    const savedCollapsed = localStorage.getItem("sidebar-collapsed");
-    if (savedCollapsed === "true" && sidebar) {
-        sidebar.classList.add("collapsed");
-        if (toggleBtn) {
-            toggleBtn.innerHTML = `<i data-lucide="chevron-right"></i>`;
-        }
-        if (typeof lucide !== 'undefined' && lucide.createIcons) {
-            lucide.createIcons();
-        }
-    }
-
-    // Sidebar hover auto expand & collapse behavior
-    if (sidebar) {
-        sidebar.addEventListener("mouseenter", () => {
-            if (sidebar.classList.contains("collapsed")) {
-                sidebar.classList.remove("collapsed");
-                sidebar.classList.add("hover-expanded");
-            }
-        });
-
-        sidebar.addEventListener("mouseleave", () => {
-            if (sidebar.classList.contains("hover-expanded")) {
-                sidebar.classList.remove("hover-expanded");
-                sidebar.classList.add("collapsed");
-            }
-        });
-    }
+    initSidebar();
 
     // Retract search component when clicking outside
     document.addEventListener("click", (e) => {

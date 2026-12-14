@@ -9,3 +9,20 @@ test('submenus have independent panes, preserve parent context and carry scoped 
  f.navigate('estoque-historico',{vehicleId:'17'});assert.equal(f.panes['financeiro-relatorios-tab'].classList.contains('active'),false);assert.equal(f.menus.financeiro.classList.contains('has-active-child'),false);assert.equal(f.links.financeiro.attributes['aria-expanded'],'false');assert.equal(f.events.at(-1).detail.vehicleId,'17');assert.equal(f.heading.innerText,'Histórico de alterações');
  f.navigate('estoque');assert.equal(f.panes['estoque-tab'].classList.contains('active'),true);assert.equal(f.links.estoque.attributes['aria-current'],'page');assert.equal(f.calls.at(-1),'stock');assert.equal(Object.values(f.panes).filter(p=>p.classList.contains('active')).length,1);
 });
+function sidebarFixture({saved='true',mobile=false,blocked=false}={}) {
+ const classes=new Set(),attributes={},store=new Map([['sidebar-collapsed',saved]]);
+ const sidebar={classList:{contains:k=>classes.has(k),remove:k=>classes.delete(k),toggle(k,force){const yes=force===undefined?!classes.has(k):force;yes?classes.add(k):classes.delete(k);return yes;}}};
+ const button={setAttribute:(k,v)=>attributes[k]=v};
+ const context={document:{querySelector:()=>sidebar,getElementById:()=>button},window:{matchMedia:()=>({matches:mobile})},localStorage:{getItem:k=>{if(blocked)throw Error('Unavailable');return store.get(k)},setItem:(k,v)=>{if(blocked)throw Error('Unavailable');store.set(k,v)}},lucide:{createIcons(){}}};
+ vm.createContext(context);const controller=source.slice(source.indexOf('// Explicit compact/expanded navigation'),source.indexOf('// Main Tab Navigation')).replaceAll('export ','');
+ vm.runInContext(controller+';this.init=initSidebar;this.toggle=toggleSidebar;',context);return{...context,classes,attributes,button,store};
+}
+test('sidebar restores compact preference and explicit toggle keeps accessible label and preference in sync',()=>{
+ const f=sidebarFixture();f.init();assert.ok(f.classes.has('collapsed'));assert.equal(f.attributes['aria-expanded'],'false');assert.equal(f.attributes['aria-label'],'Expandir menu');
+ f.toggle();assert.ok(!f.classes.has('collapsed'));assert.equal(f.attributes['aria-expanded'],'true');assert.equal(f.store.get('sidebar-collapsed'),'false');assert.match(f.button.innerHTML,/Recolher menu/);
+ f.toggle();assert.equal(f.store.get('sidebar-collapsed'),'true');assert.equal(f.attributes['aria-label'],'Expandir menu');
+});
+test('mobile starts with closed drawer and navigation works when preference storage is unavailable',()=>{
+ const mobile=sidebarFixture({saved:'false',mobile:true});mobile.init();assert.ok(mobile.classes.has('collapsed'));mobile.toggle();assert.ok(!mobile.classes.has('collapsed'));
+ const blocked=sidebarFixture({blocked:true});assert.doesNotThrow(()=>{blocked.init();blocked.toggle()});assert.equal(blocked.attributes['aria-expanded'],'false');
+});

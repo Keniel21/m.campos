@@ -25,7 +25,7 @@
 <body>
 
     <!-- BARRA LATERAL FIXA DE NAVEGAÇÃO -->
-    <aside class="sidebar">
+    <aside class="sidebar reference-sidebar" aria-label="Navegação principal">
         <div class="sidebar-logo">
             <div class="logo-icon">
                 <i data-lucide="car"></i>
@@ -39,7 +39,7 @@
         <ul class="sidebar-menu">
             <span class="menu-category">Navegação</span>
             <li class="menu-item active" data-tab="estoque">
-                <a href="#estoque" onclick="switchTab('estoque'); return false;" aria-expanded="true" aria-controls="stock-submenu">
+                <a title="Estoque" href="#estoque" onclick="switchTab('estoque'); return false;" aria-expanded="true" aria-controls="stock-submenu">
                     <i data-lucide="package"></i>
                     <span>Estoque</span>
                 <i data-lucide="chevron-down" class="submenu-caret" aria-hidden="true"></i>
@@ -49,7 +49,7 @@
                 </ul>
             </li>
             <li class="menu-item" data-tab="clientes">
-                <a onclick="switchTab('clientes')">
+                <a href="#clientes" title="Clientes / Lojas" onclick="switchTab('clientes'); return false;">
                     <i data-lucide="briefcase"></i>
                     <span>Clientes / Lojas</span>
                 </a>
@@ -57,7 +57,7 @@
 
             <span class="menu-category">Financeiro</span>
             <li class="menu-item" data-tab="financeiro">
-                <a href="#financeiro" onclick="switchTab('financeiro'); return false;" aria-expanded="false" aria-controls="finance-submenu">
+                <a title="Financeiro" href="#financeiro" onclick="switchTab('financeiro'); return false;" aria-expanded="false" aria-controls="finance-submenu">
                     <i data-lucide="wallet"></i>
                     <span>Financeiro</span>
                 <i data-lucide="chevron-down" class="submenu-caret" aria-hidden="true"></i>
@@ -68,6 +68,9 @@
             </li>
 
         </ul>
+        <div class="sidebar-controls">
+            <button type="button" id="sidebar-toggle-btn" onclick="toggleSidebar()" aria-expanded="true" aria-label="Recolher menu" title="Recolher menu"><i data-lucide="panel-left-close" aria-hidden="true"></i><span>Recolher menu</span></button>
+        </div>
     </aside>
 
     <!-- CONTEÚDO DA APLICAÇÃO -->
