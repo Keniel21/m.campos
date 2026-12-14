@@ -58,11 +58,26 @@ function syncSidebarToggle() {
     button.innerHTML=`<i data-lucide="${collapsed?'panel-left-open':'panel-left-close'}" aria-hidden="true"></i><span>${label}</span>`;
     if(typeof lucide!=='undefined')lucide.createIcons();
 }
+function setSidebarGroup(tab, open) {
+    const group=document.querySelector(`.sidebar-menu > .menu-item[data-tab="${tab}"]`);
+    if(!group)return;
+    const submenu=group.querySelector('.sidebar-submenu'), button=group.querySelector('[data-submenu-toggle]');
+    if(!submenu||!button)return;
+    group.classList.toggle('submenu-open',open);submenu.hidden=!open;
+    const label=(open?'Recolher':'Expandir')+' opções de '+(tab==='estoque'?'Estoque':'Financeiro');
+    button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-label',label);button.title=label;
+}
+export function toggleSidebarGroup(tab) {
+    if(!['estoque','financeiro'].includes(tab))return;
+    const group=document.querySelector(`.sidebar-menu > .menu-item[data-tab="${tab}"]`);
+    if(group)setSidebarGroup(tab,!group.classList.contains('submenu-open'));
+}
 export function initSidebar() {
     const sidebar=document.querySelector('.sidebar');if(!sidebar)return;
     let saved=false;try{saved=localStorage.getItem('sidebar-collapsed')==='true';}catch{}
     const mobile=window.matchMedia?.('(max-width: 768px)').matches;
     sidebar.classList.remove('hover-expanded');sidebar.classList.toggle('collapsed',Boolean(mobile||saved));syncSidebarToggle();
+    document.querySelectorAll('[data-submenu-toggle]').forEach(button=>{button.onclick=()=>toggleSidebarGroup(button.dataset.submenuToggle);});
 }
 export function toggleSidebar() {
     const sidebar=document.querySelector('.sidebar');if(!sidebar)return;
@@ -92,8 +107,9 @@ export function switchTab(tabId, options = {}) {
     const parentTab = { 'financeiro-relatorios': 'financeiro', 'estoque-historico': 'estoque' }[tabId];
     document.querySelectorAll('.sidebar-menu > .menu-item').forEach(item => {
         item.classList.toggle('has-active-child', item.dataset.tab === parentTab);
-        if (item.querySelector('.sidebar-submenu')) item.querySelector('a').setAttribute('aria-expanded', String(item.dataset.tab === (parentTab || highlightTabId)));
+
     });
+    if(parentTab)setSidebarGroup(parentTab,true);
     document.querySelectorAll('.sidebar-menu a[aria-current]').forEach(link => link.removeAttribute('aria-current'));
     activeMenuItem?.querySelector('a')?.setAttribute('aria-current', 'page');
     

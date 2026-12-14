@@ -8489,3 +8489,22 @@ aside.reference-sidebar.collapsed .menu-item > a, aside.reference-sidebar.collap
 @media (prefers-reduced-motion:reduce) { aside.sidebar.reference-sidebar { transition:none !important; } }
 
 aside.reference-sidebar.collapsed .menu-item.has-active-child > a { background:#2b2b2e !important; color:#fff !important; }
+
+/* Group disclosure and page navigation are independent controls. */
+aside.reference-sidebar .sidebar-menu > .menu-item { position:relative; }
+aside.reference-sidebar .sidebar-menu > .menu-item:has(> .submenu-toggle) > a { padding-right:44px !important; }
+aside.reference-sidebar .submenu-toggle { position:absolute; right:4px; top:4px; width:30px; height:30px; display:flex; align-items:center; justify-content:center; border:0; border-radius:5px; color:#aaaab2; background:transparent; cursor:pointer; }
+aside.reference-sidebar .menu-item[data-tab="financeiro"] > .submenu-toggle { top:16px; }
+aside.reference-sidebar .submenu-toggle:hover { background:#39393d; color:#fff; }
+aside.reference-sidebar .submenu-toggle svg { width:15px; height:15px; transform:rotate(-90deg); transition:transform .15s ease; }
+aside.reference-sidebar .submenu-toggle[aria-expanded="true"] svg { transform:rotate(0); }
+aside.reference-sidebar .sidebar-menu > .menu-item > .sidebar-submenu { display:none !important; }
+aside.reference-sidebar .sidebar-menu > .menu-item.submenu-open > .sidebar-submenu:not([hidden]) { display:block !important; }
+aside.reference-sidebar .sidebar-submenu[hidden] { display:none !important; }
+aside.reference-sidebar .sidebar-menu > .menu-item.has-active-child > a { background:transparent !important; color:#a7a7b0 !important; }
+aside.reference-sidebar .sidebar-menu > .menu-item .sidebar-submenu .menu-item.active > a { background:#303034 !important; color:#fff !important; box-shadow:inset 2px 0 #d4d4d8 !important; }
+aside.reference-sidebar.collapsed .submenu-toggle { display:none; }
+aside.reference-sidebar.collapsed .sidebar-menu > .menu-item:has(> .submenu-toggle) > a { padding:10px !important; }
+aside.reference-sidebar.collapsed .sidebar-menu > .menu-item.submenu-open > .sidebar-submenu { display:none !important; }
+aside.reference-sidebar.collapsed .sidebar-menu > .menu-item.has-active-child > a { background:#2b2b2e !important; color:#fff !important; }
+@media (prefers-reduced-motion:reduce) { aside.reference-sidebar .submenu-toggle svg { transition:none; } }

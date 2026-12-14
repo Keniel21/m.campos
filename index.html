@@ -39,12 +39,12 @@
         <ul class="sidebar-menu">
             <span class="menu-category">Navegação</span>
             <li class="menu-item active" data-tab="estoque">
-                <a title="Estoque" href="#estoque" onclick="switchTab('estoque'); return false;" aria-expanded="true" aria-controls="stock-submenu">
+                <a title="Estoque" href="#estoque" onclick="switchTab('estoque'); return false;">
                     <i data-lucide="package"></i>
                     <span>Estoque</span>
-                <i data-lucide="chevron-down" class="submenu-caret" aria-hidden="true"></i>
                 </a>
-                <ul class="sidebar-submenu" id="stock-submenu" aria-label="Opções do Estoque">
+                <button type="button" class="submenu-toggle" data-submenu-toggle="estoque" aria-controls="stock-submenu" aria-expanded="false" aria-label="Expandir opções de Estoque" title="Expandir opções de Estoque"><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+                <ul class="sidebar-submenu" id="stock-submenu" hidden aria-label="Opções do Estoque">
                     <li class="menu-item" data-tab="estoque-historico"><a href="#estoque-historico" onclick="switchTab('estoque-historico'); return false;"><i data-lucide="history"></i><span>Histórico de alterações</span></a></li>
                 </ul>
             </li>
@@ -57,12 +57,12 @@
 
             <span class="menu-category">Financeiro</span>
             <li class="menu-item" data-tab="financeiro">
-                <a title="Financeiro" href="#financeiro" onclick="switchTab('financeiro'); return false;" aria-expanded="false" aria-controls="finance-submenu">
+                <a title="Financeiro" href="#financeiro" onclick="switchTab('financeiro'); return false;">
                     <i data-lucide="wallet"></i>
                     <span>Financeiro</span>
-                <i data-lucide="chevron-down" class="submenu-caret" aria-hidden="true"></i>
                 </a>
-                <ul class="sidebar-submenu" id="finance-submenu" aria-label="Opções do Financeiro">
+                <button type="button" class="submenu-toggle" data-submenu-toggle="financeiro" aria-controls="finance-submenu" aria-expanded="false" aria-label="Expandir opções de Financeiro" title="Expandir opções de Financeiro"><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+                <ul class="sidebar-submenu" id="finance-submenu" hidden aria-label="Opções do Financeiro">
                     <li class="menu-item" data-tab="financeiro-relatorios"><a href="#financeiro-relatorios" onclick="switchTab('financeiro-relatorios'); return false;"><i data-lucide="table-2"></i><span>Relatório para contadora</span></a></li>
                 </ul>
             </li>
