@@ -124,6 +124,7 @@ export function bindRegistrationReview() {
     }
     binding = { panel, request: 0, report: null, ids: null, limit: 50, pending: null, fingerprint: fingerprint() };
     document.getElementById('open-registration-review').onclick = () => {
+        window.switchTab?.('estoque');
         finish(false); binding.ids = null;
         document.getElementById('registration-review-severity').value = '';
         document.getElementById('registration-review-module').value = '';

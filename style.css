@@ -8502,3 +8502,39 @@ aside.reference-sidebar.collapsed .sidebar-menu > .menu-item.has-active-child > 
 
 /* The global search popup is never visible outside an explicitly opened search. */
 .search-results-dropdown[hidden] { display:none !important; }
+
+/* Rounded report components only: no global palette, header or sidebar redesign. */
+#sales-report-builder { padding:0; background:transparent; border:0; box-shadow:none; }
+#sales-report-builder .report-heading { padding:4px 0 16px; }
+#sales-report-builder .report-heading h3 { font-size:24px; letter-spacing:-.5px; }
+#sales-report-builder .report-heading-actions { display:flex; gap:10px; flex-wrap:wrap; }
+#sales-report-builder .btn { min-height:40px; border-radius:999px !important; padding:10px 18px !important; font-size:12px; box-shadow:none !important; }
+#sales-report-builder .btn-primary { background:var(--blue-primary) !important; color:#fff !important; }
+#sales-report-builder .btn-primary:hover { background:var(--blue-hover) !important; transform:none; }
+#sales-report-builder .btn-secondary { background:var(--card-bg) !important; color:var(--text-light) !important; border:1px solid var(--border-subtle) !important; }
+#sales-report-builder .btn:disabled { opacity:.5; cursor:default; }
+#sales-report-builder .report-controls { padding:18px 22px; background:var(--card-bg); border-radius:26px; gap:14px; }
+#sales-report-builder .report-controls input { border-radius:999px; min-height:40px; padding:9px 14px; background:var(--card-bg); }
+#sales-report-builder .report-workspace { grid-template-columns:290px minmax(0,1fr); gap:16px; }
+#sales-report-builder .report-options, #sales-report-builder .report-preview { background:var(--card-bg); border:0; border-radius:28px; padding:22px; }
+#sales-report-builder .report-options h4, #sales-report-builder .report-preview h4 { margin:0 0 6px; font-size:18px; letter-spacing:-.3px; }
+#sales-report-builder #report-columns { max-height:520px; margin-top:14px; }
+#sales-report-builder .report-column { position:relative; padding:3px 2px; border-radius:10px; gap:8px; }
+#sales-report-builder .report-column label { order:1; min-height:32px; gap:10px; }
+#sales-report-builder .report-column input { width:16px; height:16px; accent-color:var(--blue-primary); }
+#sales-report-builder .report-drag-handle { order:0; border:0; width:22px; min-width:22px; height:30px; background:transparent; color:var(--text-muted); font-size:20px; cursor:grab; }
+#sales-report-builder .report-drag-handle:active { cursor:grabbing; }
+#sales-report-builder .report-drag-handle:disabled { cursor:default; opacity:.2; }
+#sales-report-builder .report-drag-handle:focus-visible { outline:2px solid var(--blue-primary); outline-offset:1px; }
+#sales-report-builder .report-column.is-dragging { opacity:.4; }
+#sales-report-builder .report-column.drop-target { outline:1px solid var(--blue-primary); outline-offset:-1px; background:var(--bg-primary); }
+#sales-report-builder .report-table-scroll { border-radius:18px; border:1px solid var(--border-subtle); max-height:480px; margin-top:18px; }
+#sales-report-builder #report-table th { background:var(--bg-primary); font-size:11px; font-weight:600; }
+#sales-report-builder #report-table th, #sales-report-builder #report-table td { border-right:0; padding:14px 12px; }
+#sales-report-builder #report-table td { font-variant-numeric:tabular-nums; }
+@media (max-width:1000px) { #sales-report-builder .report-workspace { grid-template-columns:240px minmax(0,1fr); } #sales-report-builder .report-options, #sales-report-builder .report-preview { padding:16px; } }
+@media (max-width:850px) { #sales-report-builder .report-workspace { grid-template-columns:1fr; } #sales-report-builder #report-columns { max-height:260px; } }
+/* Two existing stock actions moved into the existing submenu styling. */
+aside.reference-sidebar .sidebar-submenu-action { display:flex; align-items:center; gap:7px; width:100%; min-height:34px; border:0; border-radius:6px; padding:8px; background:transparent; color:#b7b7bd; font:inherit; font-size:11px; text-align:left; cursor:pointer; }
+aside.reference-sidebar .sidebar-submenu-action:hover { background:#202022; color:#fff; }
+aside.reference-sidebar .sidebar-submenu-action svg { width:14px; height:14px; flex-shrink:0; }

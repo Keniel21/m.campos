@@ -12,14 +12,14 @@ function fixture(options={}) {
  const state={estoque:[{id:1}],vendas:[],despesas:[],companyCnpjs:[]},requests=[],opened=[],toasts=[];
  let report={issues:[issue()],checkedVehicles:1,checkedSales:1,checkedExpenses:0},failure=false,release;
  const gate=options.deferred?new Promise(resolve=>release=resolve):null;
- const context={document,state,Set,JSON,fetch:async(url,request)=>{requests.push({url,request});if(gate)await gate;if(failure)throw Error('Falha de conexão');return{ok:true,json:async()=>report}},window:{showToast:m=>toasts.push(m),openCarDetails:(id,origin)=>opened.push(['car',id,origin]),switchCarDetailsTab:tab=>opened.push(['tab',tab]),openEditDespesaModal:id=>opened.push(['expense',id])}};
+ const context={document,state,Set,JSON,fetch:async(url,request)=>{requests.push({url,request});if(gate)await gate;if(failure)throw Error('Falha de conexão');return{ok:true,json:async()=>report}},window:{switchTab:tab=>{nodes['open-registration-review'].navigated=tab},showToast:m=>toasts.push(m),openCarDetails:(id,origin)=>opened.push(['car',id,origin]),switchCarDetailsTab:tab=>opened.push(['tab',tab]),openEditDespesaModal:id=>opened.push(['expense',id])}};
  vm.createContext(context);vm.runInContext(source+';this.api={bindRegistrationReview,reviewBeforeSalesExport,reviewIssuesForSelection};',context);context.api.bindRegistrationReview();
  return{nodes,state,requests,opened,toasts,api:context.api,setReport:v=>report={...report,...v},fail:v=>failure=v,release:()=>release()};
 }
 async function settle(){for(let i=0;i<12;i++)await Promise.resolve()}
 test('review reads without writes, renders text safely and opens the correct sale field',async()=>{
  const f=fixture(),before=JSON.stringify(f.state);f.nodes['open-registration-review'].onclick();await settle();
- assert.equal(f.requests[0].url,'/api/crm/review');assert.equal(f.requests[0].request.method,undefined);assert.equal(JSON.stringify(f.state),before);
+ assert.equal(f.nodes['open-registration-review'].navigated,'estoque');assert.equal(f.requests[0].url,'/api/crm/review');assert.equal(f.requests[0].request.method,undefined);assert.equal(JSON.stringify(f.state),before);
  const row=f.nodes['registration-review-items'].children[0];assert.equal(row.children[0].children[1].textContent,'Veículo <script>bad()</script>');assert.equal(row.children[0].innerHTML,undefined);
  await row.children[1].children[0].onclick();assert.deepEqual(f.opened,[['car','1','estoque'],['tab','docs']]);assert.ok(f.nodes['cd-sell-doc'].classes.has('review-field-highlight'));assert.ok(f.nodes['cd-sell-doc'].focused);
 });

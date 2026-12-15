@@ -12,6 +12,11 @@ export function moveColumn(selection, key, offset) {
     if (from >= 0 && to >= 0 && to < next.length) [next[from], next[to]] = [next[to], next[from]];
     return next;
 }
+export function reorderColumns(selection, from, to) {
+    const next = [...selection], source = next.indexOf(from), target = next.indexOf(to);
+    if (source < 0 || target < 0 || source === target) return next;
+    next.splice(source, 1); next.splice(target, 0, from); return next;
+}
 export function formatReportValue(value, type) {
     if (value === null || value === undefined || value === '') return '';
     if (type === 'date') {
@@ -27,7 +32,7 @@ export function initReportBuilder() {
     const panel = document.getElementById('sales-report-builder');
     if (!panel) return;
     const el = id => panel.querySelector('#report-' + id);
-    let data = null, selected = [], version = 0, exporting = false;
+    let data = null, selected = [], version = 0, exporting = false, dragged = null;
     const period = () => ({ mode: 'sale', start: el('start').value, end: el('end').value });
     const message = (text, error = false) => { el('message').textContent = text; el('message').classList.toggle('report-error', error); };
     function savePreference() { try { localStorage.setItem(preferenceKey, JSON.stringify(selected)); } catch { /* Selection still works when browser storage is unavailable. */ } }
@@ -39,14 +44,31 @@ export function initReportBuilder() {
         const order = data ? [...selected, ...columns.map(c => c.key).filter(k => !selected.includes(k))] : [];
         for (const key of order) {
             const column = columns.find(c => c.key === key), row = document.createElement('div'), label = document.createElement('label'), check = document.createElement('input');
-            row.className = 'report-column'; check.type = 'checkbox'; check.checked = selected.includes(key);
+            row.className = 'report-column'; check.type = 'checkbox'; check.checked = selected.includes(key); check.disabled = exporting;
             check.addEventListener('change', () => { selected = check.checked ? [...selected, key] : selected.filter(k => k !== key); savePreference(); render(); });
             label.append(check, document.createTextNode(column.label)); row.append(label);
-            if (check.checked) {
-                const index = selected.indexOf(key);
-                row.append(button('↑', 'Mover ' + column.label + ' para a esquerda', () => { selected = moveColumn(selected, key, -1); savePreference(); render(); }, index === 0));
-                row.append(button('↓', 'Mover ' + column.label + ' para a direita', () => { selected = moveColumn(selected, key, 1); savePreference(); render(); }, index === selected.length - 1));
-            }
+            const handle = button('⠿', 'Arrastar ' + column.label + '. Use as setas para cima ou para baixo pelo teclado.', () => {}, !check.checked || exporting);
+            handle.className = 'report-drag-handle'; handle.id = 'report-handle-' + key; handle.draggable = check.checked && !exporting;
+            row.append(handle);
+            function commitOrder(next) { selected = next; savePreference(); render(); document.getElementById(handle.id)?.focus?.(); }
+            handle.addEventListener('keydown', event => {
+                if (!check.checked || exporting || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+                event.preventDefault(); commitOrder(moveColumn(selected, key, event.key === 'ArrowUp' ? -1 : 1));
+            });
+            handle.addEventListener('dragstart', event => {
+                if (!handle.draggable) { event.preventDefault(); return; }
+                dragged = key; event.dataTransfer.setData('text/plain', key); event.dataTransfer.effectAllowed = 'move'; row.classList.add('is-dragging');
+            });
+            handle.addEventListener('dragend', () => { dragged = null; row.classList.remove('is-dragging'); row.classList.remove('drop-target'); });
+            row.addEventListener('dragover', event => {
+                if (!dragged || !check.checked || exporting || dragged === key) return;
+                event.preventDefault(); event.dataTransfer.dropEffect = 'move'; row.classList.add('drop-target');
+            });
+            row.addEventListener('dragleave', () => row.classList.remove('drop-target'));
+            row.addEventListener('drop', event => {
+                if (!dragged || !check.checked || exporting) return;
+                event.preventDefault(); const from = dragged; dragged = null; commitOrder(reorderColumns(selected, from, key));
+            });
             chooser.append(row);
         }
         const table = el('table'); table.replaceChildren();

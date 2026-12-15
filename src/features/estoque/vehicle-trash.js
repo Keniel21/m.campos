@@ -36,7 +36,7 @@ export function bindVehicleTrash(cars, restore, doc = document) {
             row.append(identity, button); list.append(row);
         }
     };
-    launch.onclick = () => { error.hidden = true; render(); dialog.showModal(); close.focus(); };
+    launch.onclick = () => { globalThis.window?.switchTab?.('estoque'); error.hidden = true; render(); dialog.showModal(); close.focus(); };
     close.onclick = () => { if (!binding.busy) dialog.close(); };
     dialog.oncancel = event => { if (binding.busy) event.preventDefault(); };
 }

@@ -45,7 +45,9 @@
                 </a>
                 <button type="button" class="submenu-toggle" data-submenu-toggle="estoque" aria-controls="stock-submenu" aria-expanded="false" aria-label="Expandir opções de Estoque" title="Expandir opções de Estoque"><i data-lucide="chevron-down" aria-hidden="true"></i></button>
                 <ul class="sidebar-submenu" id="stock-submenu" hidden aria-label="Opções do Estoque">
+                    <li class="menu-item"><button type="button" class="sidebar-submenu-action" id="open-registration-review"><i data-lucide="clipboard-check" aria-hidden="true"></i><span>Conferir cadastros</span></button></li>
                     <li class="menu-item" data-tab="estoque-historico"><a href="#estoque-historico" onclick="switchTab('estoque-historico'); return false;"><i data-lucide="history"></i><span>Histórico de alterações</span></a></li>
+                    <li class="menu-item"><button type="button" class="sidebar-submenu-action" id="open-vehicle-trash"><i data-lucide="trash-2" aria-hidden="true"></i><span>Lixeira</span></button></li>
                 </ul>
             </li>
             <li class="menu-item" data-tab="clientes">
@@ -221,8 +223,8 @@
                 </label>
                 <span id="estoque-filter-count" aria-live="polite"></span>
                 <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-                    <button type="button" class="btn btn-secondary" id="open-registration-review">Conferir cadastros</button>
-                    <button type="button" class="btn btn-secondary" id="open-vehicle-trash">Lixeira</button>
+                    
+                    
                     <div class="view-toggle" style="margin-right: 8px;">
                         <button class="view-toggle-btn active" id="toggle-estoque-lista"
                             onclick="setEstoqueView('lista')" title="Visualização em Lista">
@@ -1240,10 +1242,10 @@
         <section id="estoque-historico-tab" class="tab-pane" aria-label="Histórico de alterações do sistema"></section>
         <section id="financeiro-relatorios-tab" class="tab-pane" aria-label="Relatório para contadora">
             <section id="sales-report-builder" class="report-builder" aria-labelledby="report-title">
-                <div class="report-heading"><div><h3 id="report-title">Relatório de vendas</h3><p>Escolha as informações e confira antes de baixar o Excel.</p></div><button type="button" class="btn btn-secondary" id="report-preset">Modelo para contadora</button></div>
-                <div class="report-controls"><label>Data da venda: de<input type="date" id="report-start"></label><label>Até<input type="date" id="report-end"></label><button type="button" class="btn btn-secondary" id="report-refresh">Atualizar prévia</button><button type="button" class="btn btn-primary" id="report-download" disabled>Baixar Excel</button></div>
+                <div class="report-heading"><div><h3 id="report-title">Relatório de vendas</h3><p>Escolha as informações e confira antes de baixar o Excel.</p></div><div class="report-heading-actions"><button type="button" class="btn btn-secondary" id="report-preset">Modelo para contadora</button><button type="button" class="btn btn-primary" id="report-download" disabled>Baixar Excel</button></div></div>
+                <div class="report-controls"><label>Data da venda: de<input type="date" id="report-start"></label><label>Até<input type="date" id="report-end"></label><button type="button" class="btn btn-secondary" id="report-refresh">Atualizar prévia</button></div>
                 <p id="report-message" role="status" aria-live="polite"></p>
-                <div class="report-workspace"><aside class="report-options" aria-label="Selecionar colunas"><h4>Colunas do relatório</h4><p>Marque para incluir. Use as setas para mudar a ordem.</p><div id="report-columns"></div></aside><div class="report-preview"><p id="report-count" aria-live="polite"></p><div class="report-table-scroll" id="report-viewport" tabindex="0" role="region" aria-label="Prévia do relatório de vendas"><table id="report-table"><caption>Selecione um período para visualizar as vendas.</caption></table></div><p>A prévia é somente para consulta. Para corrigir informações, use a ficha do veículo e os registros da venda.</p></div></div>
+                <div class="report-workspace"><aside class="report-options" aria-label="Selecionar colunas"><h4>Colunas do relatório</h4><p>Marque para incluir. Arraste pelo marcador para ordenar. Use ↑ e ↓ no marcador pelo teclado.</p><div id="report-columns"></div></aside><div class="report-preview"><h4>Prévia</h4><p id="report-count" aria-live="polite"></p><div class="report-table-scroll" id="report-viewport" tabindex="0" role="region" aria-label="Prévia do relatório de vendas"><table id="report-table"><caption>Selecione um período para visualizar as vendas.</caption></table></div><p>A prévia é somente para consulta. Para corrigir informações, use a ficha do veículo e os registros da venda.</p></div></div>
             </section>
         </section>
         <section id="financeiro-tab" class="tab-pane">
