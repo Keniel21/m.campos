@@ -7,12 +7,13 @@ import org.springframework.web.bind.annotation.*;
 class DesktopController {
     private final DesktopService service;
     private final boolean web;
+    @org.springframework.beans.factory.annotation.Value("${app.capture-enabled:false}") private boolean captureEnabled;
     DesktopController(DesktopService service, org.springframework.core.env.Environment environment) {
         this.service = service; this.web=environment.acceptsProfiles(org.springframework.core.env.Profiles.of("web"));
     }
     @GetMapping("/session") Map<String,Object> session(CsrfToken token, java.security.Principal principal) {
         return Map.of("header",token.getHeaderName(),"token",token.getToken(),"mode",web?"web":"desktop",
-            "authenticated",!web||principal!=null,"userName",principal==null?"Operador":principal.getName());
+            "captureEnabled",captureEnabled,"authenticated",!web||principal!=null,"userName",principal==null?"Operador":principal.getName());
     }
     @GetMapping("/crm/data") Map<String,Object> data() { return service.snapshot(); }
     @GetMapping("/crm/{module}") Object list(@PathVariable String module) { return service.list(module); }

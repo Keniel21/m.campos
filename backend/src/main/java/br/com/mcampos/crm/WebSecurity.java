@@ -40,7 +40,7 @@ class WebSecurity {
     @Bean SecurityFilterChain webFilterChain(HttpSecurity http) throws Exception {
         return http.headers(h->h.frameOptions(f->f.sameOrigin()))
             .requestCache(c->c.disable())
-            .authorizeHttpRequests(a->a.requestMatchers("/","/index.html","/app.js","/style.css","/src/**","/manifest.json","/service-worker.js","/healthz","/api/desktop/session","/api/web/login").permitAll()
+            .authorizeHttpRequests(a->a.requestMatchers("/","/index.html","/app.js","/style.css","/src/**","/manifest.json","/service-worker.js","/healthz","/api/desktop/session","/api/web/login","/captacao.html","/api/public/capture").permitAll()
                 .requestMatchers(HttpMethod.POST,"/api/desktop/documents/*/local-copy").denyAll()
                 .requestMatchers("/api/desktop/**").authenticated().anyRequest().denyAll())
             .formLogin(f->f.loginPage("/").loginProcessingUrl("/api/web/login").usernameParameter("email")
@@ -73,7 +73,7 @@ class WebSecurity {
             }
             String supplied=req.getHeader("Origin");
             if(!Set.of("GET","HEAD","OPTIONS").contains(req.getMethod())&&supplied!=null&&!origin.equals(supplied)){res.sendError(403);return;}
-            if("POST".equals(req.getMethod())&&(req.getContextPath()+"/api/web/login").equals(req.getRequestURI())&&!allow(req.getRemoteAddr())){res.setHeader("Retry-After","60");res.sendError(429);return;}
+            if("POST".equals(req.getMethod())&&Set.of("/api/web/login","/api/public/capture").contains(req.getRequestURI())&&!allow(req.getRequestURI()+":"+req.getRemoteAddr())){res.setHeader("Retry-After","60");res.sendError(429);return;}
             chain.doFilter(req,res);
         }
     }

@@ -12,6 +12,9 @@ server:
         secure: true
         same-site: strict
 app:
+  capture-test-mode: ${APP_CAPTURE_TEST_MODE:true}
+  capture-enabled: ${APP_CAPTURE_ENABLED:false}
+  capture-whatsapp: ${APP_CAPTURE_WHATSAPP:}
   frontend-directory: ${FRONTEND_DIRECTORY:.}
   storage-mode: s3
   storage-endpoint: ${AWS_ENDPOINT_URL_S3}

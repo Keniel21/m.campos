@@ -68,3 +68,16 @@ Use um banco exclusivo de testes: as suítes limpam os registros de CRM.
 Os testes cobrem autenticação JWT, isolamento desktop, CSRF, Host/Origin,
 identificadores numéricos, importação com rollback, preservação do histórico,
 venda/estoque na mesma transação e recálculo de lucro por custo e despesa.
+
+
+### Piloto de captação (homologação)
+
+O módulo Captação usa os registros `leads` existentes, sem duplicar estoque, clientes ou vendas. A tela interna exige login e CSRF; a página `/captacao.html` aceita apenas solicitações de contato com consentimento. A origem vem do parâmetro `origem` do link, não constitui prova de atribuição comercial. O parâmetro opcional `veiculo` referencia o UUID de um veículo disponível; não há listagem pública do estoque nesta entrega.
+
+- `APP_CAPTURE_ENABLED=true`: habilita o piloto; padrão `false` mantém o menu e a API desativados.
+- `APP_CAPTURE_TEST_MODE=true`: identifica a página como teste; usar dados fictícios na homologação.
+- `APP_CAPTURE_WHATSAPP`: opcional, somente dígitos com código do país. Sem configuração o atalho de WhatsApp fica oculto. As conversas ainda não são importadas automaticamente.
+
+Cada formulário recebe uma chave por sessão para reenvio idempotente; um novo formulário permite registrar outro interesse. Telefones repetidos recebem aviso interno, sem fundir pessoas automaticamente. Ganho exige seleção explícita de uma venda existente; mover um cartão não cria venda ou movimento financeiro. As mudanças têm controle de versão e os contatos têm data e autor do servidor. Leads antigos são preservados; fechamentos legados sem venda vinculada não entram como conversões confirmadas. O registro automático do primeiro lead interessado ao vender um carro foi removido.
+
+Teste primeiro com dados fictícios: formulário geral e por veículo, reenvio, telefone duplicado, contato, retorno, troca de etapa, perda com motivo, ganho com venda correspondente, conflito entre duas edições e bloqueio de acesso anônimo aos dados internos. Somente publicar a captação real após aprovação. O texto de privacidade e o canal para pedidos dos titulares precisam ser conferidos com a loja antes de divulgação pública.

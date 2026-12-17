@@ -111,6 +111,7 @@ export async function checkActiveSession() {
         state.sessionUser = { id: 'adm-master-session', name: session.userName || 'Operador', role: 'admin' };
         stage = 'data';
         await fetchCloudData();
+        if(typeof CustomEvent === 'function') document.dispatchEvent?.(new CustomEvent('mcampos:capture-ready', {detail:{enabled:session.captureEnabled === true}}));
         stage = 'render';
         window.updateApplicationState?.();
         document.getElementById('login-overlay')?.classList.remove('active');

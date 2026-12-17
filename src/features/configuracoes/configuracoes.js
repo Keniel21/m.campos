@@ -115,6 +115,7 @@ export function switchTab(tabId, options = {}) {
     activeMenuItem?.querySelector('a')?.setAttribute('aria-current', 'page');
     
     const titleObj = {
+        'captacao': { t: 'Captação de compradores', s: 'Oportunidades, contatos e acompanhamento comercial' },
         'dashboard': { t: "Dashboard Operacional", s: "Visão unificada das vendas, estoque e lucratividade" },
         'estoque': { t: "Gestão de Estoque", s: "Veículos disponíveis e vendidos, conforme a situação selecionada" },
         'leads': { t: "Funil Comercial (CRM)", s: "Pipeline ativo de negociações e acompanhamento de contatos" },

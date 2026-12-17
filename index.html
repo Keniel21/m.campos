@@ -20,6 +20,7 @@
     <!-- Lucide Icons para vetores de alta qualidade -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Supabase Client SDK (PostgreSQL Nuvem) -->
+<link rel="stylesheet" href="/src/features/capture/capture.css">
 </head>
 
 <body>
@@ -57,6 +58,7 @@
                 </a>
             </li>
 
+            <li class="menu-item" data-tab="captacao" id="capture-menu" hidden><a href="#captacao" onclick="switchTab('captacao'); return false;" title="Captação"><i data-lucide="users"></i><span>Captação</span></a></li>
             <span class="menu-category">Financeiro</span>
             <li class="menu-item" data-tab="financeiro">
                 <a title="Financeiro" href="#financeiro" onclick="switchTab('financeiro'); return false;">
@@ -107,6 +109,8 @@
             </div>
         </header>
 
+<section id="captacao-tab" class="tab-pane"><div class="capture-panel"><div class="capture-tools"><h2>Oportunidades</h2><input class="form-control" id="capture-search" type="search" placeholder="Buscar nome, telefone ou origem" autocomplete="off"><button type="button" class="btn btn-primary" id="capture-new">Nova oportunidade</button><button type="button" class="btn btn-secondary" id="capture-refresh">Atualizar</button><a class="btn btn-secondary" id="capture-public-link" target="_blank" rel="noopener">Abrir formulário público</a></div><details class="capture-link-panel"><summary>Gerar link para divulgação</summary><div class="capture-tools"><label>Origem <input id="capture-link-origin" maxlength="80" value="instagram"></label><label>Veículo <select id="capture-link-vehicle"><option value="">Busca geral</option></select></label><button id="capture-link-create" type="button" class="btn btn-secondary">Gerar e copiar link</button><input id="capture-generated-link" aria-label="Link gerado para divulgação" readonly></div><p>O link registra a origem informada; ela não comprova sozinha a atribuição da venda. Arraste um cartão para abrir a edição na etapa desejada e confirme em Salvar.</p></details><p id="capture-metrics"></p><p id="capture-feedback" role="status"></p><div id="capture-board"></div></div></section>
+<dialog id="capture-dialog" class="capture-dialog"><header><h2 id="capture-dialog-title">Oportunidade</h2><button type="button" id="capture-close" class="btn btn-secondary">Fechar</button></header><form id="capture-form"><div class="capture-fields"><label>Nome<input name="name" type="text" maxlength="120" required></label><label>Telefone com DDD<input name="phone" type="tel" maxlength="30" required></label><label>Origem do contato<input name="origin" type="text" maxlength="200" ></label><label>Responsável<input name="assignedTo" type="text" maxlength="200" ></label><label>Próxima ação<input name="nextAction" type="text" maxlength="200" ></label><label>Data do retorno<input name="nextContactAt" type="date" maxlength="200" ></label><label>Faixa de orçamento<input name="budget" type="text" maxlength="200" ></label><label>O que procura<input name="preference" type="text" maxlength="500" ></label><label>Motivo da perda (quando aplicável)<input name="lostReason" type="text" maxlength="200" ></label><label>Etapa<select name="status" required></select></label><label>Veículo de interesse<select name="vehicleId"></select></label><label>Venda registrada (para ganho)<select name="saleId"></select></label></div><p>Marcar como ganho exige selecionar uma venda já registrada. Este formulário não cria vendas nem movimentações financeiras.</p><p id="capture-form-error" role="alert"></p><footer><button class="btn btn-primary" type="submit">Salvar oportunidade</button></footer></form><section id="capture-note-box" hidden><h3>Registrar contato</h3><textarea id="capture-note" maxlength="1000" aria-label="Resumo do contato"></textarea><button type="button" id="capture-note-add" class="btn btn-secondary">Adicionar contato</button></section><h3>Histórico de acompanhamento</h3><div id="capture-events"></div></dialog>
         <!-- ==========================================
              ABA 1: HOME / DASHBOARD
              ========================================== -->

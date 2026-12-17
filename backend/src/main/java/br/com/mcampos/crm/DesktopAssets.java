@@ -9,7 +9,7 @@ class DesktopAssets implements WebMvcConfigurer {
     DesktopAssets(@Value("${app.frontend-directory:.}") String directory) { location = Path.of(directory).toAbsolutePath().normalize().toUri().toString(); }
     @Override public void addViewControllers(ViewControllerRegistry registry) { registry.addViewController("/").setViewName("forward:/index.html"); }
     @Override public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        registry.addResourceHandler("/index.html", "/app.js", "/style.css", "/manifest.json", "/service-worker.js").addResourceLocations(location);
+        registry.addResourceHandler("/index.html", "/captacao.html", "/app.js", "/style.css", "/manifest.json", "/service-worker.js").addResourceLocations(location);
         registry.addResourceHandler("/src/**").addResourceLocations(location + "src/");
     }
 }

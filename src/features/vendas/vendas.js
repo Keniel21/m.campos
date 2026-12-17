@@ -639,13 +639,7 @@ export async function saveSale(event) {
     car.sellPrice = finalPrice;
     car.soldDate = date;
 
-    // 4. Close related lead if exists
-    const lead = state.leads.find(l => String(l.interestCarId) === String(car.id) && l.status !== 'fechado');
-    if (lead) {
-        lead.status = 'fechado';
-        if (!lead.interactions) lead.interactions = [];
-        lead.interactions.push({ date: "Hoje", text: `Venda formalizada! Valor de R$ ${finalPrice.toLocaleString('pt-BR')}` });
-    }
+    // Opportunity conversion is explicitly linked to the saved sale in Captação.
 
     // 5. Sync to Supabase if authenticated
     if (state.supabaseClient && state.sessionUser && state.sessionUser.id !== 'adm-master-session') {

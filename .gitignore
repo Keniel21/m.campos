@@ -23,3 +23,7 @@ backend/target/
 backups/
 storage/
 *.log
+
+# Local isolated validation only
+/work/
+/backend/work/
