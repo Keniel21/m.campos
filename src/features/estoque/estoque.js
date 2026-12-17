@@ -1321,6 +1321,7 @@ export async function saveCarDetails(options = { silent: true }) {
     if (existingSale) {
         const sellClient = (document.getElementById("cd-sell-client")?.value || "").trim();
         const sellDoc = (document.getElementById("cd-sell-doc")?.value || "").trim();
+        const sellPhone = (document.getElementById("cd-sell-phone")?.value || "").trim();
         const sellDate = document.getElementById("cd-sell-date")?.value || "";
         const sellType = document.getElementById("cd-sell-type")?.value || "convencional";
         const rawSellerCnpj = document.getElementById("cd-sell-seller-cnpj")?.value;
@@ -1331,6 +1332,7 @@ export async function saveCarDetails(options = { silent: true }) {
         if (sellClient) {
             existingSale.client = sellClient;
             existingSale.clientDocument = sellDoc;
+            existingSale.clientPhone = sellPhone;
             existingSale.date = sellDate;
             existingSale.type = sellType;
             existingSale.sellerCnpj = sellerCnpj;
@@ -1343,6 +1345,7 @@ export async function saveCarDetails(options = { silent: true }) {
                 body: JSON.stringify({
                     client: sellClient,
                     clientDocument: sellDoc,
+                    clientPhone: sellPhone,
                     sellerCnpj,
                     seller_cnpj: sellerCnpj,
                     sellPrice,
@@ -2096,6 +2099,7 @@ export async function confirmCarSale(event) {
 
     const client = (document.getElementById("cd-sell-client")?.value || "").trim();
     const documentStr = (document.getElementById("cd-sell-doc")?.value || "").trim();
+    const buyerPhone = (document.getElementById("cd-sell-phone")?.value || "").trim();
     const date = document.getElementById("cd-sell-date")?.value || new Date().toISOString().split('T')[0];
     const type = document.getElementById("cd-sell-type")?.value || "convencional";
     const rawSellerCnpj = document.getElementById("cd-sell-seller-cnpj")?.value;
@@ -2147,6 +2151,7 @@ export async function confirmCarSale(event) {
         model: car.model || "",
         client,
         clientDocument: documentStr,
+        clientPhone: buyerPhone,
         client_document: documentStr,
         sellerCnpj,
         seller_cnpj: sellerCnpj,
@@ -2176,6 +2181,7 @@ export async function confirmCarSale(event) {
     }
 
     if (!savedSale) { return; }
+    setTimeout(() => window.reviewCapturedSale?.(savedSale.id), 0);
 
     // 2. Add to in-memory state
     state.vendas = state.vendas.filter(v => String(v.id) !== String(savedSale.id));
@@ -2186,13 +2192,7 @@ export async function confirmCarSale(event) {
     car.sellPrice = sellPrice;
     car.soldDate = date;
 
-    // 4. Close related lead if exists
-    const lead = state.leads.find(l => String(l.interestCarId) === String(car.id) && l.status !== 'fechado');
-    if (lead) {
-        lead.status = 'fechado';
-        if (!lead.interactions) lead.interactions = [];
-        lead.interactions.push({ date: "Hoje", text: `Venda formalizada! Valor de R$ ${sellPrice.toLocaleString('pt-BR')} (CNPJ: ${sellerCnpj})` });
-    }
+    // Attribution is explicitly confirmed after the sale is persisted.
 
     // 5. Sync to Supabase if authenticated
     if (state.supabaseClient && state.sessionUser && state.sessionUser.id !== 'adm-master-session') {
@@ -2246,6 +2246,7 @@ export function renderCarSaleCard(car) {
     const sellClientInput = document.getElementById("cd-sell-client");
     const sellFinalPriceInput = document.getElementById("cd-sell-final-price");
     const sellDocInput = document.getElementById("cd-sell-doc");
+    if(document.getElementById("cd-sell-phone"))document.getElementById("cd-sell-phone").value="";
     const sellDateInput = document.getElementById("cd-sell-date");
     const sellCnpjInput = document.getElementById("cd-sell-seller-cnpj");
     const sellTypeSelect = document.getElementById("cd-sell-type");
@@ -2255,6 +2256,7 @@ export function renderCarSaleCard(car) {
         if (sellClientInput) sellClientInput.value = existingSale.client || "";
         if (sellFinalPriceInput) sellFinalPriceInput.value = formatCurrency(existingSale.sellPrice || 0).replace('R$', '').trim();
         if (sellDocInput) sellDocInput.value = existingSale.clientDocument || existingSale.client_document || "";
+        if(document.getElementById("cd-sell-phone"))document.getElementById("cd-sell-phone").value=existingSale.clientPhone||existingSale.client_phone||"";
         if (sellDateInput) sellDateInput.value = existingSale.date || "";
         const selectedCnpj = existingSale.sellerCnpj || existingSale.seller_cnpj || defaultCnpj;
         if (sellCnpjInput) {
@@ -2363,6 +2365,7 @@ export async function saveCarDetailsSale(vendaId) {
     const carId = currentCdCarId || window.currentCdCarId;
     const client = (document.getElementById("cd-sell-client")?.value || "").trim();
     const documentStr = (document.getElementById("cd-sell-doc")?.value || "").trim();
+    const buyerPhone = (document.getElementById("cd-sell-phone")?.value || "").trim();
     const date = document.getElementById("cd-sell-date")?.value || "";
     const type = document.getElementById("cd-sell-type")?.value || "convencional";
     const rawSellerCnpj = document.getElementById("cd-sell-seller-cnpj")?.value;
@@ -2384,6 +2387,7 @@ export async function saveCarDetailsSale(vendaId) {
     if (v) {
         v.client = client;
         v.clientDocument = documentStr;
+        v.clientPhone = buyerPhone;
         v.client_document = documentStr;
         v.sellerCnpj = sellerCnpj;
         v.seller_cnpj = sellerCnpj;
@@ -2406,6 +2410,7 @@ export async function saveCarDetailsSale(vendaId) {
             body: JSON.stringify({
                 client,
                 clientDocument: documentStr,
+        clientPhone: buyerPhone,
                 client_document: documentStr,
                 sellerCnpj,
                 seller_cnpj: sellerCnpj,
@@ -2417,7 +2422,10 @@ export async function saveCarDetailsSale(vendaId) {
         });
     } catch (err) {
         console.warn("Erro ao atualizar venda no servidor:", err);
+        return;
     }
+
+    setTimeout(() => window.reviewCapturedSale?.(vendaId), 0);
 
     // 3. Persist to Supabase if authenticated
     if (state.supabaseClient && state.sessionUser && state.sessionUser.id !== 'adm-master-session') {

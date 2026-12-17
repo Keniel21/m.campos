@@ -1,3 +1,4 @@
+import { initSaleAttribution } from './src/features/capture/sale-attribution.js';
 import { initCapture } from './src/features/capture/capture.js';
 // ==========================================================================
 // AUTO DRIVE CRM - CENTRAL CONTROLLER ENTRY POINT (ES MODULE)
@@ -383,6 +384,7 @@ window.filterUsuariosTable = filterUsuariosTable;
 
 // DOM Initialization Sequence
 document.addEventListener("DOMContentLoaded", async () => {
+    initSaleAttribution();
     initCapture();
     initChangeHistory();
     initReportBuilder();

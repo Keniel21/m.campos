@@ -549,6 +549,7 @@ export function openSellCarModal(carId, clientName = '') {
     if (idEl) idEl.value = car.id;
     if (nameEl) nameEl.value = `${car.model} (${car.year}) - ${car.plate || 'S/ Placa'}`;
     if (clientEl) clientEl.value = clientName || '';
+    for(const id of ['sell-client-phone','sell-client-document']) { const input=document.getElementById(id);if(input)input.value=''; }
     if (priceEl) priceEl.value = car.sellPrice || car.buyPrice || '';
     if (dateEl) dateEl.value = new Date().toISOString().split('T')[0];
     if (typeEl) typeEl.value = car.type === 'repasse' ? 'repasse' : 'convencional';
@@ -600,8 +601,8 @@ export async function saveSale(event) {
         plate: car.plate || "",
         model: car.model || "",
         client,
-        clientDocument: "",
-        client_document: "",
+        clientDocument: (document.getElementById("sell-client-document")?.value || "").trim(),
+        clientPhone: (document.getElementById("sell-client-phone")?.value || "").trim(),
         sellerCnpj: defaultCnpj,
         seller_cnpj: defaultCnpj,
         sellPrice: finalPrice,
@@ -629,6 +630,7 @@ export async function saveSale(event) {
     }
 
     if (!savedSale) { return; }
+    setTimeout(() => window.reviewCapturedSale?.(savedSale.id), 0);
 
     // 2. Add to in-memory state
     state.vendas = state.vendas.filter(v => String(v.id) !== String(savedSale.id));

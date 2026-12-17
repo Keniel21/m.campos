@@ -68,6 +68,7 @@ public class DesktopService {
             .forEach((from,to) -> { if (body.containsKey(from) && !body.containsKey(to)) body.put(to, body.get(from)); });
         Map.of("purchase_date","purchaseDate", "document_status","documentStatus", "fipe_code","fipeCode", "fipe_price","fipePrice")
             .forEach((from,to) -> { if (body.containsKey(from)) body.put(to, body.get(from)); });
+        if(body.containsKey("client_phone"))body.put("clientPhone",body.get("client_phone"));
         Object carId = body.containsKey("carId") ? body.get("carId") : body.get("car_id");
         if (module.equals("despesas") && (body.containsKey("carId") || body.containsKey("car_id")) && (carId == null || carId.toString().isBlank())) {
             // An explicit choice of General must clear both imported aliases too.
