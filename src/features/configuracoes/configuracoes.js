@@ -49,35 +49,53 @@ export function toggleAppTheme() {
     }
 }
 
-// Sidebar toggle logic
+// Explicit compact/expanded navigation; hovering never changes the page width.
+function syncSidebarToggle() {
+    const sidebar=document.querySelector('.sidebar'), button=document.getElementById('sidebar-toggle-btn');
+    if(!sidebar||!button)return;
+    const collapsed=sidebar.classList.contains('collapsed'), label=collapsed?'Expandir menu':'Recolher menu';
+    button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',label);button.title=label;
+    button.innerHTML=`<i data-lucide="${collapsed?'panel-left-open':'panel-left-close'}" aria-hidden="true"></i><span>${label}</span>`;
+    if(typeof lucide!=='undefined')lucide.createIcons();
+}
+function setSidebarGroup(tab, open) {
+    const group=document.querySelector(`.sidebar-menu > .menu-item[data-tab="${tab}"]`);
+    if(!group)return;
+    const submenu=group.querySelector('.sidebar-submenu'), button=group.querySelector('[data-submenu-toggle]');
+    if(!submenu||!button)return;
+    group.classList.toggle('submenu-open',open);submenu.hidden=!open;
+    const label=(open?'Recolher':'Expandir')+' opções de '+(tab==='estoque'?'Estoque':'Financeiro');
+    button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-label',label);button.title=label;
+}
+export function toggleSidebarGroup(tab) {
+    if(!['estoque','financeiro'].includes(tab))return;
+    const group=document.querySelector(`.sidebar-menu > .menu-item[data-tab="${tab}"]`);
+    if(group)setSidebarGroup(tab,!group.classList.contains('submenu-open'));
+}
+export function initSidebar() {
+    const sidebar=document.querySelector('.sidebar');if(!sidebar)return;
+    let saved=false;try{saved=localStorage.getItem('sidebar-collapsed')==='true';}catch{}
+    const mobile=window.matchMedia?.('(max-width: 768px)').matches;
+    sidebar.classList.remove('hover-expanded');sidebar.classList.toggle('collapsed',Boolean(mobile||saved));syncSidebarToggle();
+    document.querySelectorAll('[data-submenu-toggle]').forEach(button=>{button.onclick=()=>toggleSidebarGroup(button.dataset.submenuToggle);});
+}
 export function toggleSidebar() {
-    const sidebar = document.querySelector(".sidebar");
-    const toggleBtn = document.getElementById("sidebar-toggle-btn");
-    if (!sidebar) return;
-
-    if (sidebar.classList.contains("hover-expanded")) {
-        sidebar.classList.remove("hover-expanded");
-        sidebar.classList.remove("collapsed");
-        localStorage.setItem("sidebar-collapsed", "false");
-        if (toggleBtn) {
-            toggleBtn.innerHTML = `<i data-lucide="chevron-left"></i>`;
-        }
-    } else {
-        sidebar.classList.toggle("collapsed");
-        const isCollapsed = sidebar.classList.contains("collapsed");
-        localStorage.setItem("sidebar-collapsed", isCollapsed);
-
-        if (toggleBtn) {
-            toggleBtn.innerHTML = isCollapsed
-                ? `<i data-lucide="chevron-right"></i>`
-                : `<i data-lucide="chevron-left"></i>`;
-        }
-    }
-    lucide.createIcons();
+    const sidebar=document.querySelector('.sidebar');if(!sidebar)return;
+    sidebar.classList.remove('hover-expanded');sidebar.classList.toggle('collapsed');
+    try{localStorage.setItem('sidebar-collapsed',String(sidebar.classList.contains('collapsed')));}catch{}
+    syncSidebarToggle();
 }
 
 // Main Tab Navigation Switcher
-export function switchTab(tabId) {
+export function switchTab(tabId, options = {}) {
+    closeMenuSearch();
+    if (['dashboard', 'vendas', 'leads', 'agenda', 'usuarios', 'configuracoes'].includes(tabId)) {
+        if (tabId === 'vendas') {
+            const statusFilter = document.getElementById('filter-estoque-status');
+            if (statusFilter) statusFilter.value = 'vendido';
+        }
+        tabId = 'estoque';
+    }
     document.querySelectorAll(".tab-pane").forEach(pane => pane.classList.remove("active"));
     document.querySelectorAll(".sidebar-menu .menu-item").forEach(item => item.classList.remove("active"));
     
@@ -87,12 +105,23 @@ export function switchTab(tabId) {
     const highlightTabId = tabId === 'car-details' ? 'estoque' : tabId;
     const activeMenuItem = document.querySelector(`.sidebar-menu .menu-item[data-tab="${highlightTabId}"]`);
     if (activeMenuItem) activeMenuItem.classList.add("active");
+    const parentTab = { 'financeiro-relatorios': 'financeiro', 'estoque-historico': 'estoque' }[tabId];
+    document.querySelectorAll('.sidebar-menu > .menu-item').forEach(item => {
+        item.classList.toggle('has-active-child', item.dataset.tab === parentTab);
+
+    });
+    if(parentTab)setSidebarGroup(parentTab,true);
+    document.querySelectorAll('.sidebar-menu a[aria-current]').forEach(link => link.removeAttribute('aria-current'));
+    activeMenuItem?.querySelector('a')?.setAttribute('aria-current', 'page');
     
     const titleObj = {
+        'captacao': { t: 'Captação de compradores', s: 'Oportunidades, contatos e acompanhamento comercial' },
         'dashboard': { t: "Dashboard Operacional", s: "Visão unificada das vendas, estoque e lucratividade" },
-        'estoque': { t: "Gestão de Estoque", s: "Controle de margens, tempo de pátio e preparação de veículos" },
+        'estoque': { t: "Gestão de Estoque", s: "Veículos disponíveis e vendidos, conforme a situação selecionada" },
         'leads': { t: "Funil Comercial (CRM)", s: "Pipeline ativo de negociações e acompanhamento de contatos" },
         'vendas': { t: "Histórico de Fechamentos", s: "Registro financeiro de todos os veículos vendidos" },
+        'financeiro-relatorios': { t: "Relatório para contadora", s: "Selecione as colunas e confira a prévia das vendas do período" },
+        'estoque-historico': { t: "Histórico de alterações", s: "Consulte as mudanças nos cadastros e seus vínculos" },
         'financeiro': { t: "Fluxo de Caixa Operacional", s: "Demonstrativo financeiro simples de receitas e despesas" },
         'agenda': { t: "Agenda Operacional", s: "Planejamento logístico de visitas, cartório e oficinas" },
         'usuarios': { t: "Aprovações de Usuários", s: "Gerencie o acesso de novos operadores ao CRM" },
@@ -130,6 +159,7 @@ export function switchTab(tabId) {
     else if (tabId === 'clientes') {
         if (window.renderClientesTable) window.renderClientesTable();
     }
+    document.dispatchEvent(new CustomEvent('mcampos:tabchange', { detail: { tabId, vehicleId: options.vehicleId } }));
     lucide.createIcons();
 }
 
@@ -166,12 +196,14 @@ export function closeMenuSearch() {
         input.value = '';
         input.classList.remove('expanded');
     }
-    if (dropdown) dropdown.classList.remove('active');
+    if (dropdown) { dropdown.classList.remove('active'); dropdown.hidden=true; dropdown.innerHTML=''; }
     searchSelectedIdx = -1;
     currentSearchResults = [];
 }
 
 export function handleMenuSearch(query) {
+    const input=document.getElementById('navbar-search-input');
+    if(!input?.classList.contains('expanded')) { closeMenuSearch(); return; }
     const dropdown = document.getElementById('search-results-dropdown');
     if (!dropdown) return;
 
@@ -179,7 +211,6 @@ export function handleMenuSearch(query) {
     if (!query) {
         currentSearchResults = [
             { type: 'action', title: 'Adicionar Novo Veículo', sub: 'Cadastrar carro no estoque', icon: 'plus-circle', action: () => window.openAddCarModal() },
-            { type: 'action', title: 'Adicionar Novo Lead', sub: 'Registrar novo contato no funil', icon: 'user-plus', action: () => window.openAddLeadModal() },
             { type: 'action', title: 'Registrar Nova Despesa', sub: 'Lançar saída de caixa', icon: 'arrow-down-right', action: () => window.openAddDespesaModal() },
             { type: 'action', title: 'Consultar Tabela Fipe', sub: 'Buscar preço médio no BrasilAPI', icon: 'search', action: () => window.openFipeSearchModal() },
             { type: 'action', title: 'Consultar Placa (Demo)', sub: 'Simular consulta placa Sinesp', icon: 'shield', action: () => window.openPlacaDemoModal() }
@@ -201,27 +232,19 @@ export function handleMenuSearch(query) {
             }
         });
 
-        // Search in Leads
-        state.leads.forEach(lead => {
-            if (lead.name.toLowerCase().includes(q) || (lead.phone && lead.phone.toLowerCase().includes(q))) {
-                currentSearchResults.push({
-                    type: 'leads',
-                    title: lead.name,
-                    sub: `Lead: ${lead.status} | Tel: ${lead.phone || 'S/T'}`,
-                    icon: 'users',
-                    action: () => { window.switchTab('leads'); window.openEditLeadModal(lead.id); }
-                });
-            }
-        });
+
     }
 
     renderSearchResults();
 }
 
 export function renderSearchResults() {
+    const input=document.getElementById('navbar-search-input');
+    if(!input?.classList.contains('expanded')) { closeMenuSearch(); return; }
     const dropdown = document.getElementById('search-results-dropdown');
     if (!dropdown) return;
 
+    dropdown.hidden=false;
     if (currentSearchResults.length === 0) {
         dropdown.innerHTML = `<div class="search-result-empty">Nenhum resultado encontrado</div>`;
         dropdown.classList.add('active');
@@ -246,6 +269,7 @@ export function renderSearchResults() {
 }
 
 export function handleMenuSearchKey(event) {
+    if(event.key==='Escape') { event.preventDefault();closeMenuSearch();return; }
     if (!currentSearchResults.length) return;
 
     if (event.key === 'ArrowDown') {
