@@ -1,0 +1,17 @@
+name: Capture homologation smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/stack-roadmap]
+    paths: [.github/workflows/capture-smoke.yml, scripts/capture-smoke.cjs]
+permissions:
+  contents: read
+jobs:
+  public-readonly:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/capture-smoke.cjs
