@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.*;
-@SpringBootTest(properties={"spring.datasource.url=${TEST_DB_URL}","spring.datasource.username=${TEST_DB_USER}","spring.datasource.password=","app.admin-email=admin@example.com","app.admin-password=long-test-password","app.import-directory=","app.frontend-directory=..","app.web-origin=http://localhost","app.storage-mode=local","server.servlet.session.cookie.secure=false","app.capture-enabled=true"})
+@SpringBootTest(properties={"spring.datasource.url=${TEST_DB_URL}","spring.datasource.username=${TEST_DB_USER}","spring.datasource.password=${TEST_DB_PASSWORD:}","app.admin-email=admin@example.com","app.admin-password=long-test-password","app.import-directory=","app.frontend-directory=..","app.web-origin=http://localhost","app.storage-mode=local","server.servlet.session.cookie.secure=false","app.capture-enabled=true"})
 @ActiveProfiles("web") @AutoConfigureMockMvc @Transactional
 class CapturePersistenceTest {
  @Autowired MockMvc mvc;@Autowired ObjectMapper json;@Autowired RecordRepository records;
